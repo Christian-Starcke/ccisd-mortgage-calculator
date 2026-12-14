@@ -185,3 +185,47 @@ describe("2026 assistance facts", () => {
     }
   });
 });
+
+describe("seller concessions and lender credits pay costs only", () => {
+  it("never lets an oversized concession reach the down payment", () => {
+    const state = {
+      ...DEFAULT_STATE,
+      purchasePrice: 250_000,
+      programId: "fha" as const,
+      sellerConcessions: 40_000,
+      lenderCredit: 0,
+    };
+    const scenario = buildScenario(
+      buildCalculatorInputs(state),
+      buildScenarioOptions(state),
+    );
+    expect(scenario.cashToClose.sellerConcessions).toBeLessThanOrEqual(
+      scenario.closingCosts.grandTotal,
+    );
+    expect(scenario.cashToClose.netCashDue).toBeGreaterThanOrEqual(
+      scenario.cashToClose.downPayment,
+    );
+    expect(scenario.warnings.join(" ")).toContain("nothing left to cover");
+  });
+
+  it("applies the lender credit before the seller concession", () => {
+    const state = {
+      ...DEFAULT_STATE,
+      purchasePrice: 250_000,
+      programId: "fha" as const,
+      sellerConcessions: 5_000,
+      lenderCredit: 50_000,
+    };
+    const scenario = buildScenario(
+      buildCalculatorInputs(state),
+      buildScenarioOptions(state),
+    );
+    expect(scenario.cashToClose.lenderCredit).toBeLessThanOrEqual(
+      scenario.closingCosts.grandTotal,
+    );
+    expect(scenario.cashToClose.sellerConcessions).toBe(0);
+    expect(scenario.cashToClose.netCashDue).toBeGreaterThanOrEqual(
+      scenario.cashToClose.downPayment,
+    );
+  });
+});

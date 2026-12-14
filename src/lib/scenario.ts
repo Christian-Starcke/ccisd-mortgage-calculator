@@ -476,9 +476,40 @@ export function buildScenario(
   const totalRequired = roundCents(
     downPayment + closingCosts.grandTotal,
   );
-  const totalCredits = roundCents(
+
+  /*
+   * Seller concessions and lender credits pay closing costs, prepaids and
+   * points — never the buyer's minimum investment (Fannie Mae B3-4.1-02,
+   * HUD handbook rules for FHA). Apply the lender credit first, since it
+   * offsets the lender's own fees on the CD; the seller concession covers
+   * what is left. Anything past the cost total goes unused rather than
+   * reaching the down payment.
+   */
+  const creditableCosts = closingCosts.grandTotal;
+  const lenderCreditApplied = roundCents(
+    Math.min(assistance.lenderCredit, creditableCosts),
+  );
+  const sellerConcessionsApplied = roundCents(
+    Math.min(
+      usableSellerConcessions,
+      creditableCosts - lenderCreditApplied,
+    ),
+  );
+  const unusedCostCredits = roundCents(
     usableSellerConcessions +
-      assistance.lenderCredit +
+      assistance.lenderCredit -
+      lenderCreditApplied -
+      sellerConcessionsApplied,
+  );
+  if (unusedCostCredits > 0) {
+    warnings.push(
+      `About $${unusedCostCredits.toLocaleString()} of your seller concessions and lender credit have nothing left to cover: they pay closing costs and prepaids only, never the down payment. Trim them or ask for a price cut instead.`,
+    );
+  }
+
+  const totalCredits = roundCents(
+    lenderCreditApplied +
+      sellerConcessionsApplied +
       assistance.giftFunds +
       totalAssistanceFunds,
   );
@@ -497,8 +528,8 @@ export function buildScenario(
     prepaidsAndEscrow: closingCosts.prepaidsAndEscrowTotal,
     discountPointsCost: closingCosts.discountPointsCost,
     totalRequired,
-    sellerConcessions: usableSellerConcessions,
-    lenderCredit: assistance.lenderCredit,
+    sellerConcessions: sellerConcessionsApplied,
+    lenderCredit: lenderCreditApplied,
     giftFunds: assistance.giftFunds,
     assistanceFunds: totalAssistanceFunds,
     totalCredits,
