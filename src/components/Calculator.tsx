@@ -100,6 +100,7 @@ export function Calculator() {
         [...path.assistanceIds].sort().join(",");
     update("manualOverride", !isAutoPick);
     update("programId", path.programId);
+    update("downPaymentFraction", LOAN_PROGRAMS[path.programId].defaultDownPaymentFraction);
     update("selectedAssistanceIds", path.assistanceIds);
   };
 
@@ -225,6 +226,10 @@ export function Calculator() {
                     onSelect={(id) => {
                       update("manualOverride", true);
                       update("programId", id);
+                      update(
+                        "downPaymentFraction",
+                        LOAN_PROGRAMS[id].defaultDownPaymentFraction,
+                      );
                     }}
                     state={state}
                   />
@@ -512,6 +517,11 @@ function derive(state: CalculatorState) {
       ? {
           ...state,
           programId: selected.programId,
+          // The displayed path must be priced like the ranked one: with the
+          // picked program's own down payment, not whatever the state happened
+          // to carry (USDA is zero-down even when the default was 3%).
+          downPaymentFraction:
+            LOAN_PROGRAMS[selected.programId].defaultDownPaymentFraction,
           selectedAssistanceIds: selected.assistanceIds,
         }
       : state;
