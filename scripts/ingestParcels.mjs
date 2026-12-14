@@ -180,14 +180,33 @@ async function harrisSitusIndex() {
       at.acct = names.indexOf("acct");
       at.strNum = names.indexOf("str_num");
       at.site = names.indexOf("site_addr_1");
+      at.zip = names.indexOf("site_addr_3");
+      at.yrImpr = names.indexOf("yr_impr");
+      at.bldAr = names.indexOf("bld_ar");
+      at.landVal = names.indexOf("land_val");
+      at.bldVal = names.indexOf("bld_val");
+      at.totAppr = names.indexOf("tot_appr_val");
+      at.stateClass = names.indexOf("state_class");
       continue;
     }
     const cols = line.split("\t");
     const siteAddress = (cols[at.site] || "").replace(/\s+/g, " ").trim().toUpperCase();
     if (!siteAddress) continue;
+    const clean = (value) => (value ?? "").trim();
+    const integer = (value) => {
+      const parsed = Number.parseInt(clean(value).replace(/[^0-9.-]/g, ""), 10);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
     situs.set(cols[at.acct].trim(), {
       situs: siteAddress || null,
-      situs_number: (cols[at.strNum] || "").trim() || null,
+      situs_number: clean(cols[at.strNum]) || null,
+      situs_zip: clean(cols[at.zip]) || null,
+      yr_built: integer(cols[at.yrImpr]),
+      living_sqft: integer(cols[at.bldAr]),
+      land_value: integer(cols[at.landVal]),
+      improvement_value: integer(cols[at.bldVal]),
+      total_value: integer(cols[at.totAppr]),
+      land_use: clean(cols[at.stateClass]) || null,
     });
   }
   return situs;

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { searchParcels } from "@/lib/lookups/parcelSearch";
+import { lookupProperty } from "@/lib/lookups/property";
 
 function routeFetch(
   harrisFootprintBody: unknown,
@@ -116,5 +117,52 @@ describe("stored Harris footprint fallback", () => {
     expect(result.error).toContain("Harris:");
     expect(result.error).toContain("stored footprint");
     expect(result.error).toContain("Galveston:");
+  });
+
+  it("resolves a picked Harris parcel from the footprint when HCAD is down", async () => {
+    process.env.SUPABASE_URL = "https://parcel-db.test";
+    process.env.SUPABASE_PUBLISHABLE_KEY = "test-key";
+    routeFetch(
+      [
+        {
+          county: "harris",
+          parcel_id: "1057810000005",
+          situs: "16118 BOUGAINVILLA LN",
+          situs_number: "16118",
+          situs_zip: "77546",
+          entity_codes: ["027", "040", "041", "042", "043", "044", "058"],
+          exemption_codes: null,
+          land_value: 67948,
+          improvement_value: 128025,
+          total_value: 195973,
+          land_use: "A1",
+          yr_built: 1973,
+          living_sqft: 1640,
+          centroid_lon: null,
+          centroid_lat: null,
+          source_vintage: "HCAD PDATA 2026 certified",
+        },
+      ],
+      [],
+    );
+
+    const result = await lookupProperty({
+      county: "harris",
+      id: "1057810000005",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const parcel = result.parcel;
+    expect(parcel.situs).toBe("16118 BOUGAINVILLA LN");
+    expect(parcel.totalValue).toBe(195973);
+    expect(parcel.yearBuilt).toBe(1973);
+    expect(parcel.livingSqFt).toBe(1640);
+    expect(parcel.isClearCreekIsd).toBe(true);
+    // No centroid in the footprint, so flood and USDA must stay unknown,
+    // never guessed.
+    expect(parcel.centroid).toBeNull();
+    expect(parcel.flood).toBeNull();
+    expect(parcel.usdaEligible).toBeNull();
+    expect(parcel.vintage).toContain("unavailable");
   });
 });

@@ -39,6 +39,9 @@ export interface ParcelRow {
   improvement_value: number | null;
   total_value: number | null;
   land_use: string | null;
+  /** Harris footprint only, from HCAD's account file. Galveston has none. */
+  yr_built: number | null;
+  living_sqft: number | null;
   /**
    * WGS84 centroid, Galveston only, reprojected from the district's state
    * plane shapefile at ingest. Null means the flood zone is genuinely unknown
