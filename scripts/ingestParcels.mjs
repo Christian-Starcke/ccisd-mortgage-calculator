@@ -27,6 +27,11 @@
  * Usage:
  *   SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node scripts/ingestParcels.mjs
  *   ... --harris-only | --galveston-only | --dry-run
+ *
+ * Or skip Supabase entirely and emit the exact rows as JSONL, one file per
+ * county, for loading by any other means (SQL editor, psql COPY, batched
+ * inserts):
+ *   node scripts/ingestParcels.mjs --emit-jsonl out/ --galveston-only
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -49,16 +54,45 @@ const CCISD_GALVESTON = "S16";
 
 const HARRIS_VINTAGE = process.env.HARRIS_VINTAGE ?? "HCAD PDATA 2026 certified";
 const GALVESTON_VINTAGE =
-  process.env.GALVESTON_VINTAGE ?? "GCAD parcel drop, April 2026";
+  process.env.GALVESTON_VINTAGE ?? "GCAD parcel drop, October 2026";
 
 const BATCH = 1_000;
 const args = new Set(process.argv.slice(2));
 const DRY_RUN = args.has("--dry-run");
 
+/**
+ * Emit mode writes rows to JSONL instead of Supabase, so loading the data
+ * never requires the service role key to sit in a shell history or CI log.
+ */
+const emitDir = (() => {
+  const flag = process.argv.indexOf("--emit-jsonl");
+  if (flag < 0) return null;
+  const dir = process.argv[flag + 1];
+  if (!dir) {
+    console.error("--emit-jsonl needs a directory: --emit-jsonl out/");
+    process.exit(1);
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+})();
+
+const streams = new Map();
+function rowSink(county) {
+  if (!emitDir) return null;
+  if (!streams.has(county)) {
+    streams.set(
+      county,
+      fs.createWriteStream(path.join(emitDir, `${county}.jsonl`)),
+    );
+  }
+  return streams.get(county);
+}
+
 function requireConfig() {
+  if (emitDir) return { url: null, key: null };
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
-  if (!DRY_RUN && (!url || !key)) {
+  if (!url || !key) {
     console.error(
       "Set SUPABASE_URL and SUPABASE_SERVICE_KEY (the service role key: this writes).",
     );
@@ -72,6 +106,13 @@ let written = 0;
 
 async function upsert(rows) {
   if (rows.length === 0) return;
+  if (emitDir) {
+    for (const row of rows) {
+      rowSink(row.county).write(`${JSON.stringify(row)}\n`);
+    }
+    written += rows.length;
+    return;
+  }
   if (DRY_RUN) {
     written += rows.length;
     return;
@@ -364,7 +405,13 @@ async function main() {
   console.log(`\nDone. ${written.toLocaleString()} rows ${DRY_RUN ? "parsed" : "written"}.`);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .then(() => {
+    for (const stream of streams.values()) {
+      stream.end();
+    }
+  })
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
