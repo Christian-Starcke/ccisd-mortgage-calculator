@@ -67,7 +67,10 @@ describe("2026 assistance facts", () => {
     expect(tdhca.eligibility.maxHouseholdIncomeHouseholdsOf3OrMore).toBe(119_600);
     expect(tdhca.eligibility.maxPurchasePrice).toBe(566_354);
     expect(tsahc.kind).toBe("forgivable-second");
-    expect(tsahc.ratePremium).toBe(0.005);
+    expect(tsahc.ratePremium).toEqual({ government: 0.005, conventional: 0.0075 });
+    expect(tsahc.eligibility.compatibleLoanPrograms).toContain("hfa-preferred");
+    expect(tsahc.eligibility.compatibleLoanPrograms).toContain("hfa-advantage");
+    expect(tsahc.eligibility.compatibleLoanPrograms).not.toContain("conv-97");
     expect(seth.kind).toBe("forgivable-second");
     expect(seth.ratePremium).toBeNull();
     expect(

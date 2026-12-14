@@ -108,6 +108,70 @@ export const LOAN_PROGRAMS: Record<LoanProgramId, LoanProgram> = {
       "https://singlefamily.fanniemae.com/originating-underwriting/mortgage-products/homeready-mortgage",
   },
 
+  // The conventional products TSAHC assistance runs on. They are deliberately
+  // separate from Conventional 97: TSAHC's guidelines allow conventional first
+  // mortgages only in this HFA form, at a 640 minimum score and with no
+  // first-time-buyer requirement. The December 11, 2026 TSAHC sheet prices
+  // them at 7.125% no-DPA (7.625% with 2% DPA, 7.875% with 3%) above 80% AMFI,
+  // and 6.875% (7.375%/7.750%/8.125%) at or below 80% AMFI. The calculator's
+  // base rate stays the PMMS default; the assistance premium is what it models
+  // exactly.
+  "hfa-preferred": {
+    id: "hfa-preferred",
+    name: "Fannie Mae HFA Preferred",
+    shortName: "HFA Preferred",
+    pitch:
+      "3% down conventional that pairs with TSAHC assistance: no first-time-buyer rule and removable PMI, where Conventional 97 cannot take the assistance.",
+    minDownPaymentFraction: 0.03,
+    defaultDownPaymentFraction: 0.03,
+    minCreditScore: 640,
+    requiresFirstTimeBuyer: false,
+    incomeLimitAmiFraction: null,
+    requiresVeteran: false,
+    requiresRuralAddress: false,
+    requiresHomebuyerEducation: true,
+    maxLoanAmount: HOUSTON_MSA_LOAN_LIMITS_2026.conforming,
+    maxSellerConcessionFraction: conventionalSellerConcessionLimit,
+    mortgageInsuranceKind: "conventional-pmi",
+    upfrontFeeRate: 0,
+    notes: [
+      "This is the product TSAHC's Home Sweet Texas and Homes for Texas Heroes assistance requires on a conventional first mortgage.",
+      "No first-time-buyer requirement, unlike Conventional 97.",
+      "Carries reduced mortgage insurance coverage versus standard conventional pricing; PMI still cancels at 80% LTV.",
+      "TSAHC sets the first-mortgage rate from its daily sheet, and buyers at or below 80% of area median family income get a lower tier. The modeled rate is the PMMS default plus the assistance premium; confirm the sheet rate with the lender.",
+    ],
+    sourceUrl:
+      "https://www.tsahc.org/lenders-realtors/daily-interest-rates/",
+  },
+
+  "hfa-advantage": {
+    id: "hfa-advantage",
+    name: "Freddie Mac HFA Advantage",
+    shortName: "HFA Advantage",
+    pitch:
+      "Freddie Mac's counterpart to HFA Preferred: the other 3%-down conventional product TSAHC assistance can sit on.",
+    minDownPaymentFraction: 0.03,
+    defaultDownPaymentFraction: 0.03,
+    minCreditScore: 640,
+    requiresFirstTimeBuyer: false,
+    incomeLimitAmiFraction: null,
+    requiresVeteran: false,
+    requiresRuralAddress: false,
+    requiresHomebuyerEducation: true,
+    maxLoanAmount: HOUSTON_MSA_LOAN_LIMITS_2026.conforming,
+    maxSellerConcessionFraction: conventionalSellerConcessionLimit,
+    mortgageInsuranceKind: "conventional-pmi",
+    upfrontFeeRate: 0,
+    notes: [
+      "Freddie Mac's HFA product; TSAHC prices it identically to HFA Preferred, so quote both and pick the lender with the better total.",
+      "No first-time-buyer requirement, unlike Conventional 97.",
+      "Reduced mortgage insurance coverage versus standard conventional pricing; PMI still cancels at 80% LTV.",
+      "TSAHC sets the first-mortgage rate from its daily sheet, with a lower tier at or below 80% of area median family income.",
+    ],
+    sourceUrl:
+      "https://www.tsahc.org/lenders-realtors/daily-interest-rates/",
+  },
+
   "home-possible": {
     id: "home-possible",
     name: "Freddie Mac Home Possible",
@@ -305,6 +369,8 @@ export const LOAN_PROGRAM_ORDER: LoanProgramId[] = [
   "usda",
   "homeready",
   "home-possible",
+  "hfa-preferred",
+  "hfa-advantage",
   "conv-97",
   "fha",
   "conv-5",

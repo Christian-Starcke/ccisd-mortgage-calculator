@@ -28,6 +28,7 @@ import {
   type LoanProgram,
 } from "./loanPrograms";
 import {
+  assistanceRatePremium,
   evaluateAssistance,
   resolveStack,
   type AssistanceEvaluation,
@@ -334,8 +335,11 @@ export function buildScenario(
   const selectedIds = [...assistance.selectedProgramIds];
   const { accepted, rejected } = resolveStack(evaluations, selectedIds);
 
+  // TSAHC prices its rate spread differently by first-mortgage type: 0.50
+  // points on government loans, 0.75 on HFA conventional. The premium picks
+  // the spread for the loan the stack actually sits on.
   const dpaRatePremium = accepted.reduce(
-    (sum, ev) => sum + (ev.program.ratePremium ?? 0),
+    (sum, ev) => sum + assistanceRatePremium(ev.program, loan.programId),
     0,
   );
   const effectiveRate = loan.interestRate + dpaRatePremium;

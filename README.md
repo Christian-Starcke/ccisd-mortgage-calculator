@@ -65,9 +65,9 @@ own 5% local option; Harris County grants 20%; Taylor Lake Village grants
 nothing; Clear Lake Shores levies no city tax at all. A single blended rate
 cannot represent any of that.
 
-**Prices nine loan programs side by side at the same purchase price**, and
+**Prices eleven loan programs side by side at the same purchase price**, and
 screens each against your credit score, income, veteran status and the Houston
-metro loan limits. Conventional 97, HomeReady, Home Possible, FHA, USDA, VA, and
+metro loan limits. Conventional 97, HFA Preferred, HFA Advantage, HomeReady, Home Possible, FHA, USDA, VA, and
 conventional at 5%, 10% and 20% down. It reports which is cheapest monthly,
 which needs the least cash, and which is cheapest over the years you actually
 plan to stay, because those are frequently three different loans.
@@ -189,7 +189,7 @@ confirmed from a primary source. Beyond those:
 | Conforming loan limit | 2026: $832,750 | FHFA, announced November 2025. |
 | FHA loan limit | 2026: $541,287 | HUD Mortgagee Letter 2025-23. One figure for the whole district: Harris and Galveston are both in the Houston-Pasadena-The Woodlands MSA. |
 | Windstorm premium | TWIA, mid-2026 | TWIA's average residential premium was about $2,541; Galveston County averages roughly $2,300–$2,400. |
-| Mortgage rates | December 10, 2026 | Freddie Mac PMMS: 7.23% for 30-year and 6.51% for 15-year fixed. National averages, not personalized offers. |
+| Mortgage rates | December 10, 2026 | Freddie Mac PMMS: 7.23% for 30-year and 6.51% for 15-year fixed. National averages, not personalized offers. TSAHC's program sheet sets its own first-mortgage rates: 7.125% no-DPA conventional above 80% AMFI (6.875% at or below), and 3% DPA at 7.875% conventional / 7.125% government as of December 11, 2026. The calculator models the DPA spread (+0.75 points conventional, +0.50 government) on top of the PMMS default; confirm the sheet rate with a TSAHC-approved lender. |
 | GSE area median income | 2026: $105,100 | Harris and Galveston county baseline from Freddie Mac. Property-tract confirmation is required before a final HomeReady/Home Possible eligibility result. |
 | USDA adjusted household income limits | FY2026, July 13 | $122,800 for households of 1–4 and $162,100 for 5–8, plus $9,824 per person above eight. Kept for comparison only: no known district address is USDA-eligible. |
 

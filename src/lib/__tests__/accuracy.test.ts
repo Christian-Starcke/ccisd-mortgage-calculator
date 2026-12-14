@@ -24,9 +24,9 @@ function stateWith(overrides: Partial<CalculatorState> = {}): CalculatorState {
   };
 }
 
-function scenarioFor(state: CalculatorState) {
+function scenarioFor(state: CalculatorState, programId?: LoanProgramId) {
   return buildScenario(
-    buildCalculatorInputs(state),
+    buildCalculatorInputs(state, programId),
     buildScenarioOptions(state),
   );
 }
@@ -302,5 +302,53 @@ describe("2026 Clear Creek tax data", () => {
     expect(() =>
       buildScenario(inputs, buildScenarioOptions(revived)),
     ).not.toThrow();
+  });
+});
+
+describe("HFA conventional products", () => {
+  it("pairs TSAHC assistance with HFA loans but never Conventional 97", () => {
+    const state = stateWith({
+      firstTimeBuyer: false,
+      selectedAssistanceIds: ["tsahc-home-sweet-texas"],
+    });
+
+    expect(
+      scenarioFor(state, "hfa-preferred").assistance.totalFundsAtClosing,
+    ).toBeGreaterThan(0);
+    expect(
+      scenarioFor(state, "hfa-advantage").assistance.totalFundsAtClosing,
+    ).toBeGreaterThan(0);
+    expect(
+      scenarioFor(state, "conv-97").assistance.totalFundsAtClosing,
+    ).toBe(0);
+  });
+
+  it("routes the TSAHC rate spread by first-mortgage type", () => {
+    const state = stateWith({
+      firstTimeBuyer: false,
+      selectedAssistanceIds: ["tsahc-home-sweet-texas"],
+      interestRate: 7.23,
+    });
+
+    const government = scenarioFor(state, "fha");
+    const hfa = scenarioFor(state, "hfa-preferred");
+    expect(hfa.dpaRatePremium).toBeCloseTo(0.0075, 8);
+    expect(government.dpaRatePremium).toBeCloseTo(0.005, 8);
+    expect(hfa.interestRate).toBeCloseTo(7.23 + 0.0075, 8);
+    expect(government.interestRate).toBeCloseTo(7.23 + 0.005, 8);
+  });
+
+  it("keeps the 640 HFA score floor and the no-first-time rule", () => {
+    const state = stateWith({ firstTimeBuyer: false });
+
+    // Only the homebuyer-education check is pending, not a disqualifier.
+    const qualifying = eligibilityFor(state, "hfa-preferred");
+    expect(qualifying.status).toBe("needs-check");
+    expect(qualifying.reasons).toEqual([]);
+    expect(
+      eligibilityFor({ ...state, creditScore: 620 }, "hfa-preferred").status,
+    ).toBe("ineligible");
+    // Conventional 97 stays first-time-only: that distinction is the point.
+    expect(eligibilityFor(state, "conv-97").status).toBe("ineligible");
   });
 });

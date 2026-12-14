@@ -132,6 +132,14 @@ export function Calculator() {
               onPickLoan={(id) => {
                 update("manualOverride", true);
                 update("programId", id);
+                // The ranked assistance is display-only until picked, so
+                // switching the loan would silently drop it. Carry it over:
+                // the engine rejects whatever the new loan cannot take and
+                // keeps the rest.
+                update(
+                  "selectedAssistanceIds",
+                  detailScenario.assistance.accepted.map((a) => a.program.id),
+                );
               }}
               onPickAssistance={(ids) => {
                 update("manualOverride", true);

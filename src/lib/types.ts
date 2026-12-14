@@ -3,6 +3,8 @@ import type { WindExposure } from "./windstorm";
 
 export type LoanProgramId =
   | "conv-97"
+  | "hfa-preferred"
+  | "hfa-advantage"
   | "homeready"
   | "home-possible"
   | "conv-5"

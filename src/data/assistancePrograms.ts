@@ -22,6 +22,14 @@ import type { AssistanceProgram } from "@/lib/assistance";
 const GOVERNMENT_LOANS: AssistanceProgram["eligibility"]["compatibleLoanPrograms"] =
   ["fha", "usda", "va"];
 
+/**
+ * The HFA conventional products TSAHC and SETH assistance run on. Plain
+ * Conventional 97 is a different product and stays excluded: TSAHC permits
+ * conventional first mortgages only in this HFA form, at a 640 minimum score.
+ */
+const HFA_CONVENTIONAL: AssistanceProgram["eligibility"]["compatibleLoanPrograms"] =
+  ["hfa-preferred", "hfa-advantage"];
+
 const CONVENTIONAL_AND_GOVERNMENT: AssistanceProgram["eligibility"]["compatibleLoanPrograms"] =
   ["conv-97", "homeready", "home-possible", "conv-5", "conv-10", "conv-20", "fha", "usda", "va"];
 
@@ -46,7 +54,7 @@ export const ASSISTANCE_PROGRAMS: AssistanceProgram[] = [
     secondLienTermMonths: null,
     taxCreditRate: null,
     taxCreditAnnualCap: null,
-    ratePremium: 0.005,
+    ratePremium: { government: 0.005, conventional: 0.0075 },
     eligibility: {
       maxHouseholdIncome: 156_000,
       incomeBasis: "borrower",
@@ -57,13 +65,13 @@ export const ASSISTANCE_PROGRAMS: AssistanceProgram[] = [
       requiresTexasHeroProfession: false,
       requiresVeteran: false,
       requiresHomebuyerEducation: true,
-      compatibleLoanPrograms: GOVERNMENT_LOANS,
+      compatibleLoanPrograms: [...GOVERNMENT_LOANS, ...HFA_CONVENTIONAL],
       eligibleLocationIds: null,
       manualChecks: [
         "Use a TSAHC-approved lender and complete the required education and second-lien videos before closing.",
         "The modeled December 2026 government offering is 3% as a three-year deferred second, 0.50 point above the no-DPA rate. Confirm today's offering rather than treating the premium as a quote.",
         "AUS determines DTI. Manually underwritten FHA has a 45% cap with at least a 640 score.",
-        "TSAHC conventional assistance requires an HFA Preferred or HFA Advantage first mortgage, which this calculator does not model, so conventional loans are excluded here.",
+        "On HFA Preferred or HFA Advantage (640 minimum score, now modeled as loan programs), the same 3% second prices at 7.875%, 0.75 point above the 7.125% no-DPA conventional rate. At or below 80% of area median family income the whole conventional sheet drops to 6.875%/7.375%/7.750% and a 4% second appears.",
       ],
     },
     stackable: false,
@@ -109,7 +117,7 @@ export const ASSISTANCE_PROGRAMS: AssistanceProgram[] = [
         "Confirm the borrower's job is on TSAHC's current eligible-profession list and use an approved lender.",
         "Confirm today's rate and structure; the modeled 3% deferred second is 0.50 point above no-DPA.",
         "A Mortgage Credit Certificate is free for Texas Heroes, so ask for it explicitly.",
-        "Conventional assistance requires an HFA Preferred or HFA Advantage first mortgage, which this calculator does not model.",
+        "Conventional assistance runs on HFA Preferred or HFA Advantage (now modeled as loan programs): the 3% second prices 0.75 point above the conventional no-DPA rate.",
       ],
     },
     stackable: false,
@@ -153,10 +161,10 @@ export const ASSISTANCE_PROGRAMS: AssistanceProgram[] = [
       requiresTexasHeroProfession: false,
       requiresVeteran: false,
       requiresHomebuyerEducation: true,
-      compatibleLoanPrograms: GOVERNMENT_LOANS,
+      compatibleLoanPrograms: [...GOVERNMENT_LOANS, ...HFA_CONVENTIONAL],
       eligibleLocationIds: null,
       manualChecks: [
-        "The stand-alone MCC is no longer offered. It must be taken together with TSAHC down payment assistance or TSAHC's No-DPA option.",
+        "The stand-alone MCC is no longer offered. It must be taken together with TSAHC down payment assistance or TSAHC's No-DPA option, on a government or HFA-conventional first mortgage.",
         "Income limits are by household size: the figure modeled here is the 1-to-2-person limit. Households of three or more get a higher limit, so check the current table.",
         "Ask your lender to count the credit as income when computing your debt-to-income ratio. Doing so raises how much house you qualify for.",
         "Understand the federal recapture tax: selling at a gain within nine years while your income has risen substantially can claw back part of the benefit. In practice it rarely triggers.",
@@ -379,7 +387,8 @@ export const ASSISTANCE_PROGRAMS: AssistanceProgram[] = [
       manualChecks: [
         "Confirm the daily assistance tier, first-mortgage rate, second-lien structure, and minimum score through a SETH lender. Current public pages conflict, so no fixed premium or universal 640 minimum is assumed.",
         "The modeled Standard FHA/VA income ceiling is $183,925 for Harris and Galveston. Charter and USDA options have different limits.",
-        "Government DTI is 45% at 640–679 and 50% at 680+. Conventional options require HFA products, which this calculator does not model.",
+        "Government DTI is 45% at 640–679 and 50% at 680+.",
+        "Conventional options run on HFA Preferred or HFA Advantage (now modeled as loan programs), and SETH's conventional income limits differ from the modeled government ceiling.",
         "The modeled structure is a 0% three-year deferred forgivable second. An enhanced 30-year repayable second also exists. One borrower must complete SETH's course.",
       ],
     },

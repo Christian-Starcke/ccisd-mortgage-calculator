@@ -3,6 +3,26 @@ import { roundCents } from "./money";
 import type { BuyerProfile, LoanProgramId, PropertyProfile } from "./types";
 
 /**
+ * The rate spread this assistance adds to the first mortgage. Government and
+ * HFA-conventional spreads differ where the administrator publishes both
+ * (TSAHC: 0.50 points on government, 0.75 on HFA conventional, per its
+ * December 11, 2026 rate sheet). HFA conventional means Fannie Mae HFA
+ * Preferred or Freddie Mac HFA Advantage — not a plain Conventional 97, which
+ * TSAHC assistance does not pair with.
+ */
+export function assistanceRatePremium(
+  program: AssistanceProgram,
+  loanProgramId: LoanProgramId,
+): number {
+  const premium = program.ratePremium;
+  if (premium == null) return 0;
+  if (typeof premium === "number") return premium;
+  const conventional =
+    loanProgramId === "hfa-preferred" || loanProgramId === "hfa-advantage";
+  return (conventional ? premium.conventional : premium.government) ?? 0;
+}
+
+/**
  * Down payment assistance and cost-reduction program modeling.
  *
  * The structure of the help matters as much as the amount. A $15,000 grant and
@@ -86,8 +106,11 @@ export interface AssistanceProgram {
   /**
    * Added to the first-mortgage interest rate when this program is used.
    * Grants are funded by a rate spread; deferred seconds often are not.
+   * Programs that price government and conventional first mortgages
+   * differently — TSAHC's sheet charges a larger spread on HFA conventional —
+   * publish both, keyed by the kind of first mortgage.
    */
-  ratePremium: number | null;
+  ratePremium: number | { government?: number; conventional?: number } | null;
   eligibility: AssistanceEligibility;
   /** Whether stacking with other programs here is permitted. */
   stackable: boolean;
