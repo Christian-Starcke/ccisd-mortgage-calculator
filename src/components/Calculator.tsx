@@ -132,6 +132,13 @@ export function Calculator() {
               onPickLoan={(id) => {
                 update("manualOverride", true);
                 update("programId", id);
+                // The down payment must follow the new program, not the old
+                // one's value: USDA is zero-down, and carrying a conventional
+                // 3% here priced USDA with a down payment it does not require.
+                update(
+                  "downPaymentFraction",
+                  LOAN_PROGRAMS[id].defaultDownPaymentFraction,
+                );
                 // The ranked assistance is display-only until picked, so
                 // switching the loan would silently drop it. Carry it over:
                 // the engine rejects whatever the new loan cannot take and

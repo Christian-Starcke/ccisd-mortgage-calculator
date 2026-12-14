@@ -122,8 +122,13 @@ export function rankPaths(state: CalculatorState): PathRanking {
   const seen = new Set<string>();
 
   for (const programId of LOAN_PROGRAM_ORDER) {
+    // Leave state.programId alone: buildCalculatorInputs snaps the down
+    // payment to the priced program's default only when the priced program
+    // differs from the state's own. Overwriting programId here made every
+    // ranked path inherit the displayed program's down payment — USDA was
+    // priced with the 3% left over from a conventional pick instead of zero.
     const baseInputs = buildCalculatorInputs(
-      { ...state, selectedAssistanceIds: [], programId },
+      { ...state, selectedAssistanceIds: [] },
       programId,
     );
     const baseScenario = buildScenario(baseInputs, options);
@@ -154,7 +159,7 @@ export function rankPaths(state: CalculatorState): PathRanking {
       seen.add(key);
 
       const inputs = buildCalculatorInputs(
-        { ...state, selectedAssistanceIds: assistanceIds, programId },
+        { ...state, selectedAssistanceIds: assistanceIds },
         programId,
       );
       const scenario =

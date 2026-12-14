@@ -164,4 +164,24 @@ describe("rankPaths", () => {
       true,
     );
   });
+
+  it("prices USDA at zero down even when the state carries a conventional down payment", () => {
+    const state = baseState({
+      firstTimeBuyer: true,
+      annualIncome: 95_000,
+      annualHouseholdIncome: 95_000,
+      usdaAddressConfirmed: true,
+      usdaAdjustedAnnualIncome: 80_000,
+      downPaymentFraction: 0.03,
+    });
+    const ranking = rankPaths({ ...state, programId: "hfa-preferred" });
+
+    const usda = ranking.paths.find((path) => path.programId === "usda");
+    expect(usda).toBeDefined();
+    if (!usda) return;
+    const price = state.purchasePrice;
+    // Zero down: the base loan is the full price (the 1% guarantee fee is
+    // financed on top into the total loan amount).
+    expect(usda.scenario.baseLoanAmount).toBeCloseTo(price, 0);
+  });
 });
