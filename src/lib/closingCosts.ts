@@ -428,7 +428,7 @@ export function calculateClosingCosts(
     amount: taxEscrowDeposit,
     category: "escrow",
     negotiable: false,
-    note: "The lender must hold the next full bill plus a cushion by October, minus the payments it will have collected by then. Closing closer to October means a bigger deposit.",
+    note: "Everything here happens after closing: the lender collects your tax share with each monthly payment through October, and the part it has not collected when the bill lands is what you deposit today. Fewer owned months before October, bigger deposit — same total first-year tax either way.",
   });
 
   const prepaidsAndEscrowTotal = roundCents(
