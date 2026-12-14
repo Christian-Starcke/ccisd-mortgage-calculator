@@ -190,6 +190,14 @@ export function reviveState(stored: CalculatorState): CalculatorState {
     areaMedianIncomeConfirmed: stored.areaMedianIncomeConfirmed ?? false,
     usdaAdjustedAnnualIncome: stored.usdaAdjustedAnnualIncome ?? null,
   };
+  // The default closing date is a rolling "45 days out", so a date saved by an
+  // older session is not a user choice that should survive — once it is in the
+  // past it silently freezes prepaid interest and the tax escrow deposit on a
+  // day that already happened. Refresh it; the date input lets a buyer pin a
+  // real contract date, and future dates are left alone.
+  if (revived.closingDateIso < localTodayIso()) {
+    revived.closingDateIso = defaultClosingDate();
+  }
   if (LOAN_PROGRAMS[revived.programId] != null) return revived;
   return { ...revived, programId: DEFAULT_STATE.programId };
 }
@@ -233,11 +241,30 @@ export const PMMS_30_YEAR = 0.0723;
 export const PMMS_15_YEAR = 0.0651;
 export const PMMS_AS_OF = "December 10, 2026";
 
-function defaultClosingDate(): string {
+/**
+ * Local YYYY-MM-DD helpers, so a closing near midnight never drifts a day
+ * the way an ISO/UTC round trip does.
+ */
+function localDateIso(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function localTodayIso(): string {
+  return localDateIso(new Date());
+}
+
+/**
+ * Texas contracts typically close 30–45 days out; assistance and government
+ * loans run the long end of that. Forty-five days also keeps the assumed
+ * closing in a different tax situation than "today", which keeps the prepaid
+ * lines honest instead of coincidentally matching today's calendar.
+ */
+export function defaultClosingDate(): string {
   const date = new Date();
-  date.setMonth(date.getMonth() + 2);
-  date.setDate(28);
-  return date.toISOString().slice(0, 10);
+  date.setDate(date.getDate() + 45);
+  return localDateIso(date);
 }
 
 export const DEFAULT_STATE: CalculatorState = {

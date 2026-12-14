@@ -566,7 +566,7 @@ function derive(state: CalculatorState) {
     // shrinks, so once the buyer priced the district the water card carried on
     // calling it unpriced while the tax already billed it.
     unknownRateCodes: resolveStateTaxUnits(state).missingRateCodes,
-    taxEscrowMonths: detailScenario.closingCosts.taxEscrowMonths,
+    upfrontTaxFactor: detailScenario.closingCosts.upfrontTaxFactor,
   });
 
   const appraisalGap = assessAppraisalGap({
@@ -574,7 +574,7 @@ function derive(state: CalculatorState) {
     purchasePrice: detailScenario.purchasePrice,
     units: detailScenario.propertyTax.lineItems.map((row) => row.unit),
     claimHomestead: detailScenario.propertyTax.homesteadApplied,
-    taxEscrowMonths: detailScenario.closingCosts.taxEscrowMonths,
+    upfrontTaxFactor: detailScenario.closingCosts.upfrontTaxFactor,
   });
 
   const utilities = estimateHouseholdUtilities({

@@ -79,7 +79,7 @@ export const DEFAULT_CLOSING_COST_ASSUMPTIONS: ClosingCostAssumptions = {
  * under Rule R-5, is a flat $100 and is stored separately as
  * lendersTitlePolicyFee.
  *
- * Only used when the buyer pays the owner's policy, which is not the Texas Gulf Coast
+ * Only used when the buyer pays the owner's policy, which is not the Fort Bend
  * County custom except on new construction.
  */
 export function texasOwnersTitlePremium(coverage: number): number {
@@ -96,29 +96,59 @@ export function texasOwnersTitlePremium(coverage: number): number {
 }
 
 /**
- * Months of property taxes a lender collects at closing.
+ * The buyer's unpaid share of the current year's tax bill at closing.
  *
- * Texas tax bills are issued in October and are delinquent after January 31.
- * A lender needs the escrow account to hold a full year's tax by the time that
- * bill comes due, so the number of months collected at closing depends on how
- * far the closing date sits from the year's end. Closing late in the year
- * means a large deposit; closing right after tax season settles in February
- * means a small one. This is the single most volatile line on a Texas closing
- * disclosure and the one that surprises buyers most.
+ * Texas bills in October. A closing from January through September happens
+ * while last year's bill is already settled, and the buyer owned nothing in
+ * that year, so nothing crosses the table. A closing from October through
+ * December happens with the bill issued and unpaid: the buyer will pay all of
+ * it when it comes due, so the seller credits their share at closing and the
+ * buyer's cash carries only the days they will own. Days are counted on the
+ * 365-day method Texas contracts customarily use, from the day after closing
+ * through December 31.
  */
-export function taxEscrowMonthsAtClosing(
+export function buyerShareOfCurrentYearTaxes(
   closingDate: Date,
+  annualTax: number,
+): number {
+  const month = closingDate.getMonth();
+  if (month < 9 || annualTax <= 0) return 0;
+  const dec31 = new Date(closingDate.getFullYear(), 11, 31);
+  const daysAfterClosing = Math.round(
+    (dec31.getTime() - closingDate.getTime()) / 86_400_000,
+  );
+  return roundCents((annualTax * daysAfterClosing) / 365);
+}
+
+/**
+ * The lender's initial tax escrow deposit.
+ *
+ * The escrow account must hold the full next bill plus a cushion by the time
+ * it is disbursed each October, minus whatever monthly payments the lender
+ * will have collected by then (the first payment lands the month after
+ * closing; the bill month's payment still counts, because lenders disburse
+ * late in the month). Closing in February collects eight payments before the
+ * bill and needs a small deposit; closing in September collects one and needs
+ * nearly the whole bill in cash. This is the single most volatile line on a
+ * Texas closing disclosure and the one that surprises buyers most.
+ */
+export function initialTaxEscrowDeposit(
+  closingDate: Date,
+  annualTax: number,
   cushionMonths: number,
 ): number {
-  // Month index 0 = January.
-  const month = closingDate.getMonth();
-
-  // Payments accrue monthly starting the month after closing; disbursement is
-  // the following January. Count whole months from first payment to December.
-  const monthsUntilDisbursement = month === 0 ? 12 : 13 - (month + 1);
-  const collected = 12 - monthsUntilDisbursement + cushionMonths;
-
-  return Math.max(0, Math.min(14, collected));
+  if (annualTax <= 0) return 0;
+  const monthly = annualTax / 12;
+  const billYear =
+    closingDate.getMonth() >= 9 ? closingDate.getFullYear() + 1 : closingDate.getFullYear();
+  const billMonthIndex = 9; // October, month index 9.
+  const firstPayment = new Date(closingDate.getFullYear(), closingDate.getMonth() + 1, 1);
+  const paymentsBeforeBill =
+    (billYear - firstPayment.getFullYear()) * 12 +
+    (billMonthIndex - firstPayment.getMonth()) +
+    1;
+  const collected = Math.max(0, paymentsBeforeBill) * monthly;
+  return roundCents(Math.max(0, annualTax + cushionMonths * monthly - collected));
 }
 
 /** Prepaid interest from the funding date through the end of that month. */
@@ -161,7 +191,16 @@ export interface ClosingCostResult {
   discountPointsCost: number;
   /** Everything the buyer owes at the table before any credits. */
   grandTotal: number;
-  taxEscrowMonths: number;
+  /** Unpaid share of the current year's bill (zero for January–September closings). */
+  buyerCurrentYearTaxShare: number;
+  /** The lender's initial escrow deposit for the next bill. */
+  taxEscrowDeposit: number;
+  /**
+   * Cash per $1 of annual property tax that lands at the table, so features
+   * that raise or lower the annual bill (a MUD, an appraisal protest) can
+   * price their closing-time effect without recomputing the whole sheet.
+   */
+  upfrontTaxFactor: number;
   prepaidInterestDayCount: number;
 }
 
@@ -200,7 +239,9 @@ export function calculateClosingCosts(
       prepaidsAndEscrowTotal: 0,
       discountPointsCost: 0,
       grandTotal: 0,
-      taxEscrowMonths: taxEscrowMonthsAtClosing(closingDate, a.taxEscrowCushionMonths),
+      buyerCurrentYearTaxShare: 0,
+      taxEscrowDeposit: 0,
+      upfrontTaxFactor: 0,
       prepaidInterestDayCount: 0,
     };
   }
@@ -362,17 +403,32 @@ export function calculateClosingCosts(
     negotiable: false,
   });
 
-  const taxMonths = taxEscrowMonthsAtClosing(
+  const buyerTaxShare = buyerShareOfCurrentYearTaxes(
     closingDate,
+    annualPropertyTax,
+  );
+  if (buyerTaxShare > 0) {
+    pushPrepaid({
+      id: "current-year-taxes",
+      label: "This year's property taxes — your share",
+      amount: buyerTaxShare,
+      category: "escrow",
+      negotiable: false,
+      note: "The bill is already out and you will owe all of it, so the seller credits their share at closing and your cash carries only the days you will own. On the 365-day method Texas contracts use.",
+    });
+  }
+  const taxEscrowDeposit = initialTaxEscrowDeposit(
+    closingDate,
+    annualPropertyTax,
     a.taxEscrowCushionMonths,
   );
   pushPrepaid({
     id: "escrow-taxes",
-    label: `Property tax escrow deposit (${taxMonths} months)`,
-    amount: roundCents((annualPropertyTax / 12) * taxMonths),
+    label: "Initial property tax escrow deposit",
+    amount: taxEscrowDeposit,
     category: "escrow",
     negotiable: false,
-    note: "Texas bills taxes in October and they are delinquent after January 31, so the later in the year you close, the larger this deposit — a November or December closing can need almost a full year of taxes in cash. This estimate assumes no seller credit for their share of the bill.",
+    note: "The lender must hold the next full bill plus a cushion by October, minus the payments it will have collected by then. Closing closer to October means a bigger deposit.",
   });
 
   const prepaidsAndEscrowTotal = roundCents(
@@ -389,7 +445,12 @@ export function calculateClosingCosts(
     grandTotal: roundCents(
       closingCostsTotal + prepaidsAndEscrowTotal + discountPointsCost,
     ),
-    taxEscrowMonths: taxMonths,
+    buyerCurrentYearTaxShare: buyerTaxShare,
+    taxEscrowDeposit,
+    upfrontTaxFactor:
+      annualPropertyTax > 0
+        ? (buyerTaxShare + taxEscrowDeposit) / annualPropertyTax
+        : 0,
     prepaidInterestDayCount: dayCount,
   };
 }

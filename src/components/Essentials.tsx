@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { findLocationPreset, typicalHoaForLocation } from "@/data/clearCreekTaxRates";
-import { type CalculatorState, type UpdateState } from "@/lib/defaults";
+import {
+  type CalculatorState,
+  type UpdateState,
+  localTodayIso,
+} from "@/lib/defaults";
 import { formatUSD } from "@/lib/money";
 import { AddressLookup } from "./AddressLookup";
 import {
@@ -42,6 +46,22 @@ export function Essentials({
               onChange={(value) => update("purchasePrice", value)}
               min={0}
               max={5_000_000}
+            />
+          </Field>
+          <Field
+            label="Anticipated closing date"
+            htmlFor="closing-date"
+            hint="From the contract. Prepaid interest and the tax escrow deposit move with this date — it is the one closing cost your calendar controls."
+          >
+            <input
+              id="closing-date"
+              className="text-input"
+              type="date"
+              min={localTodayIso()}
+              value={state.closingDateIso}
+              onChange={(event) => {
+                if (event.target.value) update("closingDateIso", event.target.value);
+              }}
             />
           </Field>
           <Field

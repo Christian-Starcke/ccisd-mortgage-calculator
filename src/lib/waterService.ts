@@ -79,14 +79,14 @@ export function assessWaterService(args: {
   monthlyWaterBill: number;
   hasParcel: boolean;
   unknownRateCodes?: TaxUnitCodeRecord[];
-  taxEscrowMonths?: number;
+  upfrontTaxFactor?: number;
 }): WaterServiceAssessment {
   const {
     propertyTax,
     monthlyWaterBill,
     hasParcel,
     unknownRateCodes = [],
-    taxEscrowMonths = 12,
+    upfrontTaxFactor = 1,
   } = args;
 
   const rows = propertyTax.lineItems.filter((row) => isUtilityDistrict(row.unit));
@@ -119,9 +119,7 @@ export function assessWaterService(args: {
     monthlyDistrictTax,
     monthlyWaterBill: roundCents(monthlyWaterBill),
     monthlyTotal: roundCents(monthlyDistrictTax + monthlyWaterBill),
-    districtTaxAtClosing: roundCents(
-      (annualDistrictTax / 12) * taxEscrowMonths,
-    ),
+    districtTaxAtClosing: roundCents(annualDistrictTax * upfrontTaxFactor),
     combinedRatePer100: districts.reduce((sum, u) => sum + u.ratePer100, 0),
     shareOfTaxBill:
       propertyTax.annualTax > 0 ? annualDistrictTax / propertyTax.annualTax : 0,

@@ -227,7 +227,11 @@ export function CashToCloseCard({
         <LineItem
           label="Prepaids and escrow deposits"
           amount={formatUSD(cashToClose.prepaidsAndEscrow)}
-          note={`Includes ${closingCosts.taxEscrowMonths} months of property tax and ${closingCosts.prepaidInterestDayCount} days of prepaid interest`}
+          note={`Includes ${closingCosts.prepaidInterestDayCount} days of prepaid interest, the lender's initial tax escrow deposit${
+            closingCosts.buyerCurrentYearTaxShare > 0
+              ? ", and your share of this year's taxes after the seller credit"
+              : ""
+          }`}
         />
         {cashToClose.discountPointsCost > 0 && (
           <LineItem
@@ -749,13 +753,15 @@ export function WaterServiceDetail({
 
           <div className="mt-4 space-y-3">
             <Callout tone="warn" title="It costs you again at closing">
-              The lender escrows{" "}
-              {scenario.closingCosts.taxEscrowMonths} months of property tax up
-              front, so this district adds{" "}
-              {formatUSD(water.districtTaxAtClosing)} to your cash to close on
-              top of {formatUSD(water.monthlyTotal)} a month. A higher tax bill
-              hits twice, and the second hit is what pushes some buyers from
-              being limited by income to being limited by cash.
+              The first year of district taxes lands in your cash to close —
+              about {formatUSD(water.districtTaxAtClosing)} of it, through the
+              initial escrow deposit
+              {scenario.closingCosts.buyerCurrentYearTaxShare > 0
+                ? " and your share of this year's bill"
+                : ""}{" "}
+              — on top of {formatUSD(water.monthlyTotal)} a month. A higher tax
+              bill hits twice, and the second hit is what pushes some buyers
+              from being limited by income to being limited by cash.
             </Callout>
 
             <Callout tone="neutral" title="What it would cost without one">

@@ -67,7 +67,7 @@ describe("assessWaterService", () => {
       propertyTax: tax(WITH_WATER_AUTHORITY),
       monthlyWaterBill: 95,
       hasParcel: true,
-      taxEscrowMonths: 12,
+      upfrontTaxFactor: 1,
     });
 
     expect(water.service).toBe("district");

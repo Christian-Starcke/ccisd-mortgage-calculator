@@ -91,14 +91,14 @@ export function assessAppraisalGap(args: {
   purchasePrice: number;
   units: TaxingUnit[];
   claimHomestead: boolean;
-  taxEscrowMonths?: number;
+  upfrontTaxFactor?: number;
 }): AppraisalGapAssessment {
   const {
     appraisedValue,
     purchasePrice,
     units,
     claimHomestead,
-    taxEscrowMonths = 12,
+    upfrontTaxFactor = 1,
   } = args;
 
   const gap = appraisedValue - purchasePrice;
@@ -135,6 +135,6 @@ export function assessAppraisalGap(args: {
     annualTaxAtPrice: atPrice.annualTax,
     monthlyAtRiskOrSaving: roundCents(annualDelta / 12),
     annualAtRiskOrSaving: annualDelta,
-    escrowEffect: roundCents((annualDelta / 12) * taxEscrowMonths),
+    escrowEffect: roundCents(annualDelta * upfrontTaxFactor),
   };
 }

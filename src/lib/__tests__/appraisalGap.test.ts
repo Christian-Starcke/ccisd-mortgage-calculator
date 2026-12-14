@@ -88,7 +88,7 @@ describe("the low-roll case, which is the dangerous one", () => {
       purchasePrice: 400_000,
       units: LEAGUE_CITY,
       claimHomestead: true,
-      taxEscrowMonths: 12,
+      upfrontTaxFactor: 1,
     });
     expect(withEscrow.escrowEffect).toBeCloseTo(
       withEscrow.annualAtRiskOrSaving,

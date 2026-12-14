@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { ASSISTANCE_PROGRAMS } from "@/data/assistancePrograms";
 import { computeAward } from "@/lib/assistance";
 import {
+  buildCalculatorInputs,
+  buildScenarioOptions,
+} from "@/lib/buildFromState";
+import { buildScenario } from "@/lib/scenario";
+import { DEFAULT_STATE } from "@/lib/defaults";
+import {
   DEFAULT_CLOSING_COST_ASSUMPTIONS,
+  buyerShareOfCurrentYearTaxes,
+  initialTaxEscrowDeposit,
   texasOwnersTitlePremium,
 } from "@/lib/closingCosts";
 import { estimateHomeownersInsurance } from "@/lib/defaults";
@@ -33,6 +41,69 @@ describe("Texas title premium", () => {
 
   it("prices the simultaneous lender policy at the Rule R-5 $100", () => {
     expect(DEFAULT_CLOSING_COST_ASSUMPTIONS.lendersTitlePolicyFee).toBe(100);
+  });
+});
+
+describe("seller tax proration and initial escrow deposit", () => {
+  const annual = 12_000;
+  const monthly = 1_000;
+
+  it("charges the buyer nothing toward last year's bill on a spring closing", () => {
+    expect(
+      buyerShareOfCurrentYearTaxes(new Date("2027-04-15T12:00:00"), annual),
+    ).toBe(0);
+  });
+
+  it("credits the seller and charges only owned days on an October–December closing", () => {
+    // Nov 28 closing → 33 owned days of a 365-day year.
+    expect(
+      buyerShareOfCurrentYearTaxes(new Date("2026-11-28T12:00:00"), annual),
+    ).toBeCloseTo((annual * 33) / 365, 2);
+    // Dec 5 closing → 26 owned days.
+    expect(
+      buyerShareOfCurrentYearTaxes(new Date("2026-12-05T12:00:00"), annual),
+    ).toBeCloseTo((annual * 26) / 365, 2);
+  });
+
+  it("sizes the escrow deposit as bill plus cushion minus payments collected by October", () => {
+    // Feb closing: first payment Mar, 8 payments through Oct → 12k + 2k − 8k.
+    expect(
+      initialTaxEscrowDeposit(new Date("2027-02-28T12:00:00"), annual, 2),
+    ).toBe(6_000);
+    // Jul closing: payments Aug–Oct = 3 → 14k − 3k.
+    expect(
+      initialTaxEscrowDeposit(new Date("2027-07-15T12:00:00"), annual, 2),
+    ).toBe(11_000);
+    // Nov closing targets next year's bill: payments Dec–Oct = 11 → 3k.
+    expect(
+      initialTaxEscrowDeposit(new Date("2026-11-28T12:00:00"), annual, 2),
+    ).toBe(3_000);
+    // Sep closing: one payment (Oct) → nearly the whole bill.
+    expect(
+      initialTaxEscrowDeposit(new Date("2027-09-20T12:00:00"), annual, 2),
+    ).toBe(13_000);
+  });
+
+  it("never charges an escrow deposit without a bill to escrow", () => {
+    expect(initialTaxEscrowDeposit(new Date("2027-06-01T12:00:00"), 0, 2)).toBe(0);
+  });
+});
+
+describe("scenario cash uses the new tax lines", () => {
+  it("splits the prepaid tax cash into share plus deposit for a late-year closing", () => {
+    const state = {
+      ...DEFAULT_STATE,
+      purchasePrice: 250_000,
+      closingDateIso: "2026-11-28",
+    };
+    const cc = buildScenario(
+      buildCalculatorInputs(state),
+      buildScenarioOptions(state),
+    ).closingCosts;
+    expect(cc.buyerCurrentYearTaxShare).toBeGreaterThan(0);
+    expect(cc.taxEscrowDeposit).toBeGreaterThan(0);
+    expect(cc.upfrontTaxFactor).toBeGreaterThan(0);
+    expect(cc.upfrontTaxFactor).toBeLessThan(14 / 12);
   });
 });
 
