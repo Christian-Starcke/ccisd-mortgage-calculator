@@ -42,7 +42,12 @@ export async function searchParcels(query: string): Promise<
   // A failure on one side is not a failure of the search. Say which side went
   // missing rather than pretending the other county's answer is complete.
   if (!harris.ok && !galveston.ok) {
-    return { ok: false, error: harris.error };
+    // When both are down the buyer needs both reasons: Harris failing does
+    // not explain why the stored Galveston table answered nothing.
+    return {
+      ok: false,
+      error: `Harris: ${harris.error} Galveston: ${galveston.error}`,
+    };
   }
   const partial = !harris.ok
     ? `Harris County parcels could not be searched (${harris.error}). Only Galveston County results are shown.`
