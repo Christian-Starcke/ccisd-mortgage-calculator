@@ -18,6 +18,11 @@
  * them, which is why they are not fetched here):
  *
  *   jur_value.txt                 from https://download.hcad.org/data/CAMA/<year>/Real_jur_exempt.zip
+ *   real_acct.txt                 from https://download.hcad.org/data/CAMA/<year>/Real_acct_owner.zip
+ *                                 (optional but strongly recommended: adds each
+ *                                 Harris account's site address, so the stored
+ *                                 footprint can answer searches on its own
+ *                                 whenever HCAD's live parcel service is down)
  *   parcels.dbf and parcels.shp   from https://galvestoncad.org/wp-content/uploads/<year>/<mm>/parcels.zip
  *
  * Use parcels.zip rather than parcel_data.zip: it holds the same attributes
@@ -43,6 +48,7 @@ import { selfCheck, texasSouthCentralToWgs84 } from "./lib/statePlane.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DROP = path.join(ROOT, "data-drop");
 const HARRIS_FILE = path.join(DROP, "jur_value.txt");
+const HARRIS_ACCT_FILE = path.join(DROP, "real_acct.txt");
 // parcels.zip carries the same 26 attribute fields as the data-only download
 // plus the geometry, so it is the only Galveston file needed.
 const GALVESTON_FILE = path.join(DROP, "parcels.dbf");
@@ -149,10 +155,57 @@ async function* lines(file) {
   for await (const line of rl) yield line;
 }
 
+/**
+ * HCAD's account file is tab-delimited with a header. Only the site-address
+ * columns are needed; anything that has one is indexed by account.
+ */
+async function harrisSitusIndex() {
+  if (!fs.existsSync(HARRIS_ACCT_FILE)) {
+    console.warn(
+      "Harris: real_acct.txt not found — harris rows will carry no site address, so they cannot answer a search while HCAD's live service is down.",
+    );
+    return null;
+  }
+  const situs = new Map();
+  const rl = readline.createInterface({
+    input: fs.createReadStream(HARRIS_ACCT_FILE, { encoding: "latin1" }),
+    crlfDelay: Infinity,
+  });
+  let header = true;
+  const at = {};
+  for await (const line of rl) {
+    if (header) {
+      header = false;
+      const names = line.split("\t");
+      at.acct = names.indexOf("acct");
+      at.strNum = names.indexOf("str_num");
+      at.site = names.indexOf("site_addr_1");
+      continue;
+    }
+    const cols = line.split("\t");
+    const siteAddress = (cols[at.site] || "").replace(/\s+/g, " ").trim().toUpperCase();
+    if (!siteAddress) continue;
+    situs.set(cols[at.acct].trim(), {
+      situs: siteAddress || null,
+      situs_number: (cols[at.strNum] || "").trim() || null,
+    });
+  }
+  return situs;
+}
+
 async function ingestHarris() {
   if (!fs.existsSync(HARRIS_FILE)) {
     console.log(`Skipping Harris: ${HARRIS_FILE} not found.`);
     return;
+  }
+  const situsByAcct = await harrisSitusIndex();
+  const withSitus = situsByAcct
+    ? [...situsByAcct.keys()].length
+    : 0;
+  if (situsByAcct) {
+    console.log(
+      `Harris: site addresses read from real_acct.txt (${withSitus.toLocaleString()} accounts).`,
+    );
   }
   console.log("Harris pass 1: finding accounts billed by Clear Creek ISD...");
 
@@ -198,6 +251,7 @@ async function ingestHarris() {
     batch.push({
       county: "harris",
       parcel_id: acct,
+      ...(situsByAcct?.get(acct) ?? {}),
       entity_codes: [...set].sort(),
       source_vintage: HARRIS_VINTAGE,
     });

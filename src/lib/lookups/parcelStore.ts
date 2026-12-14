@@ -142,6 +142,37 @@ export async function getParcelRows(
  * mirrors what the Harris query does against HCAD, so a typed address behaves
  * the same on both sides of the county line.
  */
+
+/**
+ * Searches the stored Harris footprint by site address. HCAD's live parcel
+ * service is the primary lookup, but it is a single county server that goes
+ * down; every footprint row also carries the site address from HCAD's own
+ * account file, so an in-district address can still be found and its taxing
+ * units resolved without the live service. Rows carry no values or year —
+ * those come with the vintage note the caller applies.
+ */
+export async function searchHarrisFootprint(args: {
+  houseNumber: string | null;
+  streetPatterns: string[];
+  limit?: number;
+}): Promise<{ ok: true; rows: ParcelRow[] } | { ok: false; error: string }> {
+  const { houseNumber, streetPatterns, limit = 12 } = args;
+  if (!houseNumber && streetPatterns.length === 0) {
+    return { ok: true, rows: [] };
+  }
+  const filters = ["county=eq.harris"];
+  if (houseNumber) filters.push(`situs_number=eq.${enc(houseNumber)}`);
+  if (streetPatterns.length > 0) {
+    const alternatives = streetPatterns
+      .map((pattern) => `situs.ilike.${enc(`*${pattern}*`)}`)
+      .join(",");
+    filters.push(`or=(${alternatives})`);
+  }
+  return query(
+    `parcel?select=${SELECT}&${filters.join("&")}&limit=${limit}`,
+  );
+}
+
 export async function searchGalvestonParcels(args: {
   houseNumber: string | null;
   streetPatterns: string[];
