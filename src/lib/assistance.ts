@@ -32,15 +32,24 @@ export type BenefitBasis =
   | "fixed-amount";
 
 export interface AssistanceEligibility {
-  /** Maximum household income, in dollars, or null for no limit. */
+  /** Maximum income, in dollars, or null for no limit. */
   maxHouseholdIncome: number | null;
+  /** Income counted by the program; defaults to total household income. */
+  incomeBasis?: "borrower" | "household";
   /** If set, used when householdSize is 3 or more. */
   maxHouseholdIncomeHouseholdsOf3OrMore?: number | null;
+  /** Exact household-size limits where a simple 1–2/3+ split is insufficient. */
+  maxHouseholdIncomeBySize?: Record<number, number>;
   /** Maximum purchase price, in dollars, or null for no limit. */
   maxPurchasePrice: number | null;
   minCreditScore: number | null;
   maxDti: number | null;
+  maxFrontEndDti?: number | null;
   requiresFirstTimeBuyer: boolean;
+  /** Federal first-time requirement is waived for qualified veterans. */
+  firstTimeBuyerWaivedForVeteran?: boolean;
+  /** Require property-tract AMI confirmation before counting the award. */
+  requiresPropertyAmiConfirmation?: boolean;
   requiresTexasHeroProfession: boolean;
   requiresVeteran: boolean;
   requiresHomebuyerEducation: boolean;
@@ -195,6 +204,10 @@ export function evaluateAssistance(args: {
   annualInterestAtOrigination: number;
   frontEndDti: number;
   backEndDti: number;
+  /** The buyer confirmed current funding and terms for an unverified program. */
+  availabilityConfirmed: boolean;
+  /** Property-tract AMI was confirmed through the relevant GSE lookup. */
+  propertyAmiConfirmed: boolean;
 }): AssistanceEvaluation {
   const {
     program,
@@ -203,20 +216,28 @@ export function evaluateAssistance(args: {
     loanProgramId,
     purchasePrice,
     loanAmount,
-    annualInterestAtOrigination,
-    backEndDti,
-  } = args;
+  annualInterestAtOrigination,
+  frontEndDti,
+  backEndDti,
+  availabilityConfirmed,
+  propertyAmiConfirmed,
+} = args;
 
   const e = program.eligibility;
   const blockers: string[] = [];
 
   const incomeLimit =
-    e.maxHouseholdIncomeHouseholdsOf3OrMore != null && buyer.householdSize >= 3
+    e.maxHouseholdIncomeBySize?.[buyer.householdSize] ??
+    (e.maxHouseholdIncomeHouseholdsOf3OrMore != null && buyer.householdSize >= 3
       ? e.maxHouseholdIncomeHouseholdsOf3OrMore
-      : e.maxHouseholdIncome;
-  if (incomeLimit != null && buyer.annualHouseholdIncome > incomeLimit) {
+      : e.maxHouseholdIncome);
+  const incomeToTest =
+    e.incomeBasis === "borrower"
+      ? buyer.annualIncome
+      : buyer.annualHouseholdIncome;
+  if (incomeLimit != null && incomeToTest > incomeLimit) {
     blockers.push(
-      `Household income above the program limit of $${incomeLimit.toLocaleString()}.`,
+      `${e.incomeBasis === "borrower" ? "Qualifying borrower" : "Household"} income above the program limit of $${incomeLimit.toLocaleString()}.`,
     );
   }
   if (e.maxPurchasePrice != null && purchasePrice > e.maxPurchasePrice) {
@@ -232,8 +253,22 @@ export function evaluateAssistance(args: {
       `Debt-to-income of ${(backEndDti * 100).toFixed(1)}% exceeds the program maximum of ${(e.maxDti * 100).toFixed(0)}%.`,
     );
   }
-  if (e.requiresFirstTimeBuyer && !buyer.firstTimeBuyer) {
+  if (e.maxFrontEndDti != null && frontEndDti > e.maxFrontEndDti) {
+    blockers.push(
+      `Housing-ratio of ${(frontEndDti * 100).toFixed(1)}% exceeds the program maximum of ${(e.maxFrontEndDti * 100).toFixed(0)}%.`,
+    );
+  }
+  if (
+    e.requiresFirstTimeBuyer &&
+    !buyer.firstTimeBuyer &&
+    !(e.firstTimeBuyerWaivedForVeteran && buyer.isVeteran)
+  ) {
     blockers.push("Restricted to first-time homebuyers.");
+  }
+  if (e.requiresPropertyAmiConfirmation && !propertyAmiConfirmed) {
+    blockers.push(
+      "Confirm the property-location AMI before counting this income-limited credit.",
+    );
   }
   if (e.requiresTexasHeroProfession && !buyer.texasHeroProfession) {
     blockers.push("Restricted to eligible Texas Hero professions.");
@@ -255,6 +290,12 @@ export function evaluateAssistance(args: {
   }
   if (program.status === "closed") {
     blockers.push("Program is not currently accepting applications.");
+  } else if (program.status === "waitlist") {
+    blockers.push("Program currently has a waitlist; no award can be counted yet.");
+  } else if (program.status === "unverified" && !availabilityConfirmed) {
+    blockers.push(
+      "Current funding and terms are unconfirmed. Verify them before counting this money.",
+    );
   }
 
   return {

@@ -1,3 +1,4 @@
+import { CLEAR_CREEK_GSE_AMI_2026 } from "@/data/incomeLimits";
 import type { LookupStatus, ResolvedParcel } from "./lookups/types";
 import { LOAN_PROGRAMS } from "./loanPrograms";
 import { roundCents } from "./money";
@@ -107,6 +108,10 @@ export interface CalculatorState {
   firstTimeBuyer: boolean;
   isVeteran: boolean;
   vaFundingFeeExempt: boolean;
+  /** Subsequent VA use raises the zero/low-down-payment funding fee. */
+  vaHasUsedLoanBefore: boolean;
+  /** Remaining entitlement can limit zero-down borrowing even with a COE. */
+  vaHasFullEntitlement: boolean;
   texasHeroProfession: boolean;
 
   // --- The loan ----------------------------------------------------------
@@ -120,6 +125,8 @@ export interface CalculatorState {
 
   // --- Help --------------------------------------------------------------
   selectedAssistanceIds: string[];
+  /** Unverified programs the buyer has confirmed are open, with current terms. */
+  confirmedAssistanceIds: string[];
   sellerConcessions: number;
   lenderCredit: number;
   giftFunds: number;
@@ -135,11 +142,11 @@ export interface CalculatorState {
   horizonYears: number;
   /** ISO date string for the assumed closing date. */
   closingDateIso: string;
-  /**
-   * Full (100%) area median income. Each program applies its own multiplier to
-   * this, so storing the raw figure keeps the screening logic in one place.
-   */
+  /** County-level GSE AMI; property-tract confirmation is separate. */
   areaMedianIncome: number | null;
+  areaMedianIncomeConfirmed: boolean;
+  /** USDA adjusted annual household income after eligible deductions. */
+  usdaAdjustedAnnualIncome: number | null;
   /** Whether the address has been confirmed on the USDA eligibility map. */
   usdaAddressConfirmed: boolean | null;
   marginalTaxRate: number;
@@ -172,8 +179,19 @@ export const STORAGE_KEY = "ccisd-mortgage-calculator-v1";
  * `locationId` resolves to the first preset.
  */
 export function reviveState(stored: CalculatorState): CalculatorState {
-  if (LOAN_PROGRAMS[stored.programId] != null) return stored;
-  return { ...stored, programId: DEFAULT_STATE.programId };
+  const revived = {
+    ...DEFAULT_STATE,
+    ...stored,
+    selectedAssistanceIds: stored.selectedAssistanceIds ?? [],
+    confirmedAssistanceIds: stored.confirmedAssistanceIds ?? [],
+    unknownRateOverrides: stored.unknownRateOverrides ?? {},
+    vaHasUsedLoanBefore: stored.vaHasUsedLoanBefore ?? false,
+    vaHasFullEntitlement: stored.vaHasFullEntitlement ?? true,
+    areaMedianIncomeConfirmed: stored.areaMedianIncomeConfirmed ?? false,
+    usdaAdjustedAnnualIncome: stored.usdaAdjustedAnnualIncome ?? null,
+  };
+  if (LOAN_PROGRAMS[revived.programId] != null) return revived;
+  return { ...revived, programId: DEFAULT_STATE.programId };
 }
 
 /**
@@ -207,22 +225,13 @@ export function estimateHomeownersInsurance(
 export const DEFAULT_MUD_UTILITY_MONTHLY = 95;
 
 /**
- * Freddie Mac Primary Mortgage Market Survey, week ending August 27, 2026:
- * 30-year fixed averaged 6.66%, 15-year fixed averaged 5.98%.
- * https://www.freddiemac.com/pmms
+ * Freddie Mac Primary Mortgage Market Survey, published December 10, 2026:
+ * 30-year fixed averaged 7.23%, 15-year fixed averaged 6.51%.
+ * https://www.freddiemac.com/pmms/pmms_archives
  */
-export const PMMS_30_YEAR = 0.0666;
-export const PMMS_15_YEAR = 0.0598;
-export const PMMS_AS_OF = "August 27, 2026";
-
-/**
- * Estimated area median family income for the Houston-Pasadena-The Woodlands
- * metro, which covers both Harris and Galveston counties and therefore the
- * whole district. Program eligibility for HomeReady and Home Possible turns on
- * it, and the published figure varies by household size, so confirm the
- * current one with the lender.
- */
-export const ESTIMATED_AREA_MEDIAN_INCOME = 105_100;
+export const PMMS_30_YEAR = 0.0723;
+export const PMMS_15_YEAR = 0.0651;
+export const PMMS_AS_OF = "December 10, 2026";
 
 function defaultClosingDate(): string {
   const date = new Date();
@@ -274,6 +283,8 @@ export const DEFAULT_STATE: CalculatorState = {
   firstTimeBuyer: true,
   isVeteran: false,
   vaFundingFeeExempt: false,
+  vaHasUsedLoanBefore: false,
+  vaHasFullEntitlement: true,
   texasHeroProfession: false,
 
   programId: "conv-97",
@@ -285,6 +296,7 @@ export const DEFAULT_STATE: CalculatorState = {
   extraMonthlyPrincipal: 0,
 
   selectedAssistanceIds: [],
+  confirmedAssistanceIds: [],
   sellerConcessions: 0,
   lenderCredit: 0,
   giftFunds: 0,
@@ -294,7 +306,9 @@ export const DEFAULT_STATE: CalculatorState = {
   annualExpenseGrowthRate: 0.04,
   horizonYears: 7,
   closingDateIso: defaultClosingDate(),
-  areaMedianIncome: ESTIMATED_AREA_MEDIAN_INCOME,
+  areaMedianIncome: CLEAR_CREEK_GSE_AMI_2026,
+  areaMedianIncomeConfirmed: false,
+  usdaAdjustedAnnualIncome: null,
   usdaAddressConfirmed: null,
   marginalTaxRate: 0.22,
 };

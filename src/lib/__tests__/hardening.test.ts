@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_STATE, reviveState } from "@/lib/defaults";
+import {
+  DEFAULT_STATE,
+  reviveState,
+  type CalculatorState,
+} from "@/lib/defaults";
 import { LOAN_PROGRAMS } from "@/lib/loanPrograms";
 import type { LoanProgramId } from "@/lib/types";
 import {
@@ -447,9 +451,10 @@ describe("money never renders a negative zero", () => {
  * page whenever assistance is selected — so the table has to say so.
  */
 describe("the program comparison is priced without assistance", () => {
-  const withAssistance = {
+  const withAssistance: CalculatorState = {
     ...DEFAULT_STATE,
     selectedAssistanceIds: ["tsahc-home-sweet-texas"],
+    programId: "fha",
   };
 
   it("differs from the payment the buyer is actually shown", () => {

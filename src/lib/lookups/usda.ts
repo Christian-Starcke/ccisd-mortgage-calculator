@@ -35,6 +35,11 @@ export async function lookupUsdaEligibility(
     return { ok: false, error: result.data.error.message };
   }
 
-  const count = result.data.count ?? 0;
-  return { ok: true, eligible: count === 0 };
+  if (typeof result.data.count !== "number") {
+    return {
+      ok: false,
+      error: "USDA returned an incomplete eligibility response. Confirm the address on the official USDA map.",
+    };
+  }
+  return { ok: true, eligible: result.data.count === 0 };
 }

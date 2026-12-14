@@ -60,12 +60,16 @@ describe("2026 assistance facts", () => {
     const seth = ASSISTANCE_PROGRAMS.find((p) => p.id === "seth-5-star")!;
 
     expect(houston.benefitValue).toBe(75_000);
-    expect(county.benefitValue).toBe(23_800);
-    expect(tdhca.eligibility.maxHouseholdIncome).toBe(101_100);
-    expect(tdhca.eligibility.maxHouseholdIncomeHouseholdsOf3OrMore).toBe(116_265);
-    expect(tdhca.eligibility.maxPurchasePrice).toBe(544_232);
-    expect(tsahc.ratePremium).toBe(0.0075);
-    expect(seth.ratePremium).toBe(0.0075);
+    expect(houston.status).toBe("closed");
+    expect(county.benefitValue).toBe(40_000);
+    expect(county.status).toBe("waitlist");
+    expect(tdhca.eligibility.maxHouseholdIncome).toBe(104_000);
+    expect(tdhca.eligibility.maxHouseholdIncomeHouseholdsOf3OrMore).toBe(119_600);
+    expect(tdhca.eligibility.maxPurchasePrice).toBe(566_354);
+    expect(tsahc.kind).toBe("forgivable-second");
+    expect(tsahc.ratePremium).toBe(0.005);
+    expect(seth.kind).toBe("forgivable-second");
+    expect(seth.ratePremium).toBeNull();
     expect(
       ASSISTANCE_PROGRAMS.some((program) => /wells fargo/i.test(program.name)),
     ).toBe(false);
@@ -80,10 +84,13 @@ describe("2026 assistance facts", () => {
       "houston-clear-lake",
     ]);
 
-    // The county programme reaches Harris County outside Houston, and none of
-    // the Galveston County side of the district.
+    // The official county programme is unincorporated-Harris only, and reaches
+    // neither Houston nor the Galveston County side of the district.
     const harrisIds = harris.eligibility.eligibleLocationIds!;
-    expect(harrisIds).toContain("webster");
+    expect(harrisIds).toEqual([
+      "unincorporated-harris",
+      "unincorporated-harris-mud",
+    ]);
     expect(harrisIds).not.toContain("houston-clear-lake");
     for (const galveston of [
       "league-city",

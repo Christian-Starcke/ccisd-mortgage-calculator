@@ -19,7 +19,7 @@ describe("enumerateAssistanceStacks", () => {
       annualHouseholdIncome: 90_000,
       annualIncome: 90_000,
     });
-    const inputs = buildCalculatorInputs(state, "conv-97");
+    const inputs = buildCalculatorInputs(state, "fha");
     const scenario = buildScenario(inputs, buildScenarioOptions(state));
     const stacks = enumerateAssistanceStacks(scenario.assistance.evaluations);
 
@@ -146,5 +146,22 @@ describe("rankPaths", () => {
     );
 
     expect(ranking.paths.every((path) => path.programId !== "va")).toBe(true);
+  });
+
+  it("excludes USDA from the ranked picks until the address is confirmed", () => {
+    const unconfirmed = rankPaths(baseState());
+    expect(unconfirmed.paths.every((path) => path.programId !== "usda")).toBe(
+      true,
+    );
+
+    const confirmed = rankPaths(
+      baseState({
+        usdaAddressConfirmed: true,
+        usdaAdjustedAnnualIncome: 80_000,
+      }),
+    );
+    expect(confirmed.paths.some((path) => path.programId === "usda")).toBe(
+      true,
+    );
   });
 });

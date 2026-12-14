@@ -144,18 +144,21 @@ export async function getParcelRows(
  */
 export async function searchGalvestonParcels(args: {
   houseNumber: string | null;
-  streetTokens: string[];
+  streetPatterns: string[];
   limit?: number;
 }): Promise<{ ok: true; rows: ParcelRow[] } | { ok: false; error: string }> {
-  const { houseNumber, streetTokens, limit = 12 } = args;
-  if (!houseNumber && streetTokens.length === 0) {
+  const { houseNumber, streetPatterns, limit = 12 } = args;
+  if (!houseNumber && streetPatterns.length === 0) {
     return { ok: true, rows: [] };
   }
 
   const filters = [`select=${SELECT}`, "county=eq.galveston", "situs=not.is.null"];
   if (houseNumber) filters.push(`situs_number=eq.${enc(houseNumber)}`);
-  for (const token of streetTokens.slice(0, 3)) {
-    filters.push(`situs=ilike.${enc(`*${token}*`)}`);
+  if (streetPatterns.length > 0) {
+    const alternatives = streetPatterns
+      .map((pattern) => `situs.ilike.${enc(`*${pattern}*`)}`)
+      .join(",");
+    filters.push(`or=(${alternatives})`);
   }
   filters.push(`limit=${limit}`);
 

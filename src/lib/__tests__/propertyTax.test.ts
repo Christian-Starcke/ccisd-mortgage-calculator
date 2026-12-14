@@ -34,9 +34,9 @@ describe("calculatePropertyTax", () => {
     expect(school.annualTax).toBeCloseTo((240_000 * 0.969) / 100, 2);
 
     const county = result.lineItems.find((r) => r.unit.code === "GGA")!;
-    // Galveston County grants 20%, so $320k taxable at $0.32266 per $100.
+    // Galveston County grants 20%, so $320k taxable at the adopted 2026 rate.
     expect(county.taxableValue).toBe(320_000);
-    expect(county.annualTax).toBeCloseTo((320_000 * 0.32266) / 100, 2);
+    expect(county.annualTax).toBeCloseTo((320_000 * 0.32106) / 100, 2);
 
     const city = result.lineItems.find((r) => r.unit.code === "C40")!;
     // League City grants 20% too.
@@ -73,7 +73,7 @@ describe("calculatePropertyTax", () => {
       units: LEAGUE_CITY_UNITS,
       claimHomestead: true,
     });
-    expect(result.homesteadSavings).toBeGreaterThan(2_000);
+    expect(result.homesteadSavings).toBeGreaterThan(1_800);
   });
 
   /**

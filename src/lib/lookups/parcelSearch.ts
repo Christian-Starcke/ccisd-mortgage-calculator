@@ -35,7 +35,7 @@ export async function searchParcels(query: string): Promise<
     searchHarrisParcels(parsed),
     searchGalvestonParcels({
       houseNumber: parsed.houseNumber,
-      streetTokens: parsed.streetTokens,
+      streetPatterns: parsed.streetPatterns,
     }),
   ]);
 

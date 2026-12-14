@@ -63,6 +63,14 @@ export interface HcadFeature {
 interface HcadResponse {
   features?: HcadFeature[];
   error?: { message?: string };
+  /**
+   * ArcGIS also fails with a container-level error and no `error` object:
+   * {"status":"error","messages":["Could not access any server machines"]}.
+   * Treating that as an empty result would tell a buyer there is no match
+   * while the county's servers are down.
+   */
+  status?: string;
+  messages?: string[];
 }
 
 /**
@@ -125,8 +133,14 @@ export function buildHarrisWhere(parsed: ParsedAddressQuery): string | null {
     const n = Number(parsed.houseNumber);
     if (Number.isFinite(n)) clauses.push(`site_str_num=${n}`);
   }
-  for (const token of parsed.streetTokens.slice(0, 3)) {
-    clauses.push(`UPPER(site_str_name) LIKE '%${escapeSql(token)}%'`);
+  // HCAD collapses compound names too ("Saw Mill" can be "SAWMILL"), so the
+  // spacing alternatives form one OR group rather than separate requirements.
+  if (parsed.streetPatterns.length > 0) {
+    clauses.push(
+      `(${parsed.streetPatterns
+        .map((pattern) => `UPPER(site_str_name) LIKE '%${escapeSql(pattern)}%'`)
+        .join(" OR ")})`,
+    );
   }
   if (clauses.length === 0) return null;
   return clauses.join(" AND ");
@@ -153,6 +167,14 @@ export async function searchHarrisParcels(
   if (!result.ok) return result;
   if (result.data.error?.message) {
     return { ok: false, error: result.data.error.message };
+  }
+  if (
+    result.data.status === "error" ||
+    (result.data.messages != null && result.data.features == null)
+  ) {
+    const message =
+      result.data.messages?.join("; ") || "The Harris County parcel service reported an error.";
+    return { ok: false, error: message };
   }
 
   const seen = new Set<string>();

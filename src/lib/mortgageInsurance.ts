@@ -224,7 +224,7 @@ export function fhaMipRule(args: {
 // USDA
 // ---------------------------------------------------------------------------
 
-/** USDA Guaranteed Rural Housing fees for FY2026. */
+/** USDA Guaranteed Rural Housing fees for FY2027, effective October 1, 2026. */
 export const USDA_UPFRONT_GUARANTEE_FEE_RATE = 0.01;
 export const USDA_ANNUAL_FEE_RATE = 0.0035;
 
@@ -236,26 +236,4 @@ export function usdaFeeRule(): MortgageInsuranceRule {
     maxMonths: null,
     basis: "declining-balance",
   };
-}
-
-// ---------------------------------------------------------------------------
-// VA
-// ---------------------------------------------------------------------------
-
-/**
- * VA funding fee, first use of entitlement, purchase loan.
- * Borrowers receiving VA compensation for a service-connected disability, and
- * certain surviving spouses, are exempt entirely.
- */
-export function vaFundingFeeRate(args: {
-  downPaymentFraction: number;
-  subsequentUse: boolean;
-  exempt: boolean;
-}): number {
-  const { downPaymentFraction, subsequentUse, exempt } = args;
-  if (exempt) return 0;
-
-  if (downPaymentFraction >= 0.1) return subsequentUse ? 0.0125 : 0.0125;
-  if (downPaymentFraction >= 0.05) return subsequentUse ? 0.0165 : 0.0165;
-  return subsequentUse ? 0.033 : 0.0215;
 }

@@ -131,12 +131,20 @@ export function rankPaths(state: CalculatorState): PathRanking {
       program: baseScenario.program,
       buyer: baseInputs.buyer,
       property: baseInputs.property,
-      areaMedianIncome: state.areaMedianIncome,
+      areaMedianIncome: state.areaMedianIncomeConfirmed
+        ? state.areaMedianIncome
+        : null,
+      usdaAdjustedAnnualIncome: state.usdaAdjustedAnnualIncome,
       usdaAddressConfirmed: state.usdaAddressConfirmed,
       loanAmount: baseScenario.baseLoanAmount,
     });
 
     if (eligibility.status === "ineligible") continue;
+
+    // USDA never wins a recommendation on an unconfirmed address: the USDA
+    // map, not the income math, decides it, and no current district address
+    // has tested eligible. The program picker still prices it manually.
+    if (programId === "usda" && state.usdaAddressConfirmed !== true) continue;
 
     const stacks = enumerateAssistanceStacks(baseScenario.assistance.evaluations);
 

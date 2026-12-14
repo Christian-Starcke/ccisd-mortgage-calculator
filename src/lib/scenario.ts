@@ -131,9 +131,9 @@ const DTI_GUIDELINE_MAX: Record<string, number> = {
   "conv-5": 0.5,
   "conv-10": 0.5,
   "conv-20": 0.5,
-  fha: 0.569,
-  usda: 0.46,
-  va: 0.6,
+  fha: 0.43,
+  usda: 0.41,
+  va: 0.41,
 };
 
 /** Keeps a ratio at four decimals without turning Infinity into NaN. */
@@ -324,6 +324,10 @@ export function buildScenario(
       annualInterestAtOrigination: firstYearInterest,
       frontEndDti: ratio(provisionalHousingPayment),
       backEndDti: provisionalBackEnd,
+      availabilityConfirmed: assistance.confirmedProgramIds.includes(
+        assistanceProgram.id,
+      ),
+      propertyAmiConfirmed: options.areaMedianIncome != null,
     }),
   );
 

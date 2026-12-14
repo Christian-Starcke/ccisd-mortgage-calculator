@@ -14,7 +14,7 @@ export type LoanProgramId =
 
 /** Everything about the buyer that drives eligibility and pricing. */
 export interface BuyerProfile {
-  /** Gross annual household income used for DTI. */
+  /** Gross annual borrower income the lender can use for repayment and DTI. */
   annualIncome: number;
   /**
    * Qualifying income for program income limits. Some programs count only
@@ -36,6 +36,10 @@ export interface BuyerProfile {
   firstTimeBuyer: boolean;
   isVeteran: boolean;
   vaFundingFeeExempt: boolean;
+  /** Subsequent VA use raises the zero/low-down-payment funding fee. */
+  vaHasUsedLoanBefore: boolean;
+  /** Remaining entitlement can limit zero-down borrowing even with a COE. */
+  vaHasFullEntitlement: boolean;
   /**
    * Employed in a TSAHC "Texas Hero" profession: teacher, teacher aide, school
    * librarian, school counselor, school nurse, police officer, public security
@@ -113,6 +117,8 @@ export interface LoanTerms {
 export interface AssistanceInputs {
   /** Selected assistance program ids the buyer intends to use. */
   selectedProgramIds: string[];
+  /** Unverified programs whose current funding and terms the buyer confirmed. */
+  confirmedProgramIds: string[];
   /** Seller-paid closing costs, in dollars. */
   sellerConcessions: number;
   /** Lender credit toward closing costs, in dollars. */

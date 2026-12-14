@@ -15,11 +15,11 @@ import type { WindExposure } from "@/lib/windstorm";
  * Every rate below is read out of those generated tables by code rather than
  * restated here. There is exactly one copy of each rate in this project.
  *
- * Texas units adopt by September 30, so 2025 is the billing set for a 2026
- * purchase until 2026 rates land.
+ * The generated Harris table and hand-maintained Galveston table now carry the
+ * adopted 2026 rates where each county publishes them.
  */
 
-export const TAX_YEAR = 2025;
+export const TAX_YEAR = 2026;
 
 const h = (code: string) => requireUnit("harris", code);
 const g = (code: string) => requireUnit("galveston", code);

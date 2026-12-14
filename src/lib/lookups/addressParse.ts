@@ -93,6 +93,8 @@ export interface ParsedAddressQuery {
   raw: string;
   houseNumber: string | null;
   streetTokens: string[];
+  /** Typed, adjacent-joined, and fully collapsed street-name alternatives. */
+  streetPatterns: string[];
 }
 
 /**
@@ -102,6 +104,28 @@ export interface ParsedAddressQuery {
  * ZIP are stripped and the street carries the query. Street-type words (Dr,
  * Ln, Pkwy) go too, because both districts abbreviate them inconsistently.
  */
+/**
+ * HCAD and GCAD collapse some compound names just like FBCAD: "115 Saw Mill
+ * Ridge" can be stored as "115 Sawmill Ridge RD". Keep the typed spacing, each
+ * adjacent join, and the fully collapsed name so either spelling can match
+ * without turning the alternatives into separate AND requirements.
+ */
+function streetNamePatterns(tokens: string[]): string[] {
+  if (tokens.length === 0) return [];
+  if (tokens.length === 1) return [tokens[0]];
+
+  const patterns = new Set<string>();
+  // One bit per internal gap: 0 keeps the space, 1 joins the words.
+  for (let mask = 0; mask < 1 << (tokens.length - 1); mask += 1) {
+    let pattern = tokens[0];
+    for (let index = 1; index < tokens.length; index += 1) {
+      pattern += (mask & (1 << (index - 1)) ? "" : " ") + tokens[index];
+    }
+    patterns.add(pattern);
+  }
+  return [...patterns];
+}
+
 export function parseAddressQuery(raw: string): ParsedAddressQuery {
   let cleaned = raw
     .toUpperCase()
@@ -139,6 +163,11 @@ export function parseAddressQuery(raw: string): ParsedAddressQuery {
         !/^\d{5}$/.test(token),
     );
 
-  return { raw, houseNumber, streetTokens };
+  return {
+    raw,
+    houseNumber,
+    streetTokens,
+    streetPatterns: streetNamePatterns(streetTokens.slice(0, 3)),
+  };
 }
 

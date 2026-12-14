@@ -1,5 +1,7 @@
 "use client";
 
+import { ASSISTANCE_PROGRAMS } from "@/data/assistancePrograms";
+import { usdaModerateIncomeLimit } from "@/data/incomeLimits";
 import {
   LOCATION_PRESETS,
   findLocationPreset,
@@ -700,9 +702,9 @@ export function DerivedAssumptions({
               </Field>
             </div>
             <Field
-              label="Area median income (100%)"
+              label="GSE area median income (100%)"
               htmlFor="area-median-income"
-              hint={`HomeReady screens against 80% of this (${formatUSD((state.areaMedianIncome ?? 0) * 0.8, 0)}) and USDA against 115% (${formatUSD((state.areaMedianIncome ?? 0) * 1.15, 0)}).`}
+              hint={`The verified 2026 Harris and Galveston county baseline is $105,100; 80% is ${formatUSD((state.areaMedianIncome ?? 0) * 0.8, 0)}. HomeReady and Home Possible use qualifying borrower income, but final eligibility depends on the property's census tract.`}
             >
               <CurrencyInput
                 id="area-median-income"
@@ -713,6 +715,111 @@ export function DerivedAssumptions({
                 max={500_000}
               />
             </Field>
+            <Toggle
+              checked={state.areaMedianIncomeConfirmed}
+              onChange={(checked) =>
+                update("areaMedianIncomeConfirmed", checked)
+              }
+              label="I confirmed this AMI for the property"
+              hint="Use Fannie Mae's AMI lookup or Freddie Mac's Home Possible eligibility map. Until then, both programs remain marked needs-check instead of receiving a final eligibility label."
+            />
+            <div className="flex flex-wrap gap-4 text-xs">
+              <a
+                href="https://ami-lookup-tool.fanniemae.com/amilookuptool/"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
+              >
+                Fannie Mae AMI lookup
+              </a>
+              <a
+                href="https://sf.freddiemac.com/working-with-us/affordable-lending/home-possible-eligibility-map"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
+              >
+                Freddie Mac eligibility map
+              </a>
+            </div>
+            <Field
+              label="USDA adjusted annual household income"
+              htmlFor="usda-adjusted-income"
+              hint={`This is household income after USDA-eligible deductions, not borrower repayment income. The FY2026 moderate-income limit for your household size is ${formatUSD(usdaModerateIncomeLimit(state.householdSize) ?? 0)}. Leave blank if you have not calculated the deductions.`}
+            >
+              <CurrencyInput
+                id="usda-adjusted-income"
+                value={state.usdaAdjustedAnnualIncome ?? 0}
+                onChange={(value) =>
+                  update("usdaAdjustedAnnualIncome", value === 0 ? null : value)
+                }
+                max={2_000_000}
+              />
+            </Field>
+            <Field
+              label="USDA address eligibility"
+              htmlFor="usda-address-eligibility"
+              hint="A parcel lookup screens the official ineligible-area map. Clear Creek ISD is expected to be ineligible throughout, but the override lets you verify the exact address rather than assume it."
+            >
+              <Select
+                id="usda-address-eligibility"
+                value={
+                  state.usdaAddressConfirmed == null
+                    ? "unknown"
+                    : state.usdaAddressConfirmed
+                      ? "eligible"
+                      : "ineligible"
+                }
+                onChange={(value) =>
+                  update(
+                    "usdaAddressConfirmed",
+                    value === "unknown" ? null : value === "eligible",
+                  )
+                }
+                options={[
+                  { value: "unknown", label: "Not confirmed" },
+                  { value: "eligible", label: "USDA map says eligible" },
+                  { value: "ineligible", label: "Outside a USDA-eligible area" },
+                ]}
+              />
+            </Field>
+            <a
+              href="https://eligibility.sc.egov.usda.gov/eligibility/welcomeAction.do"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-xs underline underline-offset-2"
+            >
+              Check the official USDA eligibility map
+            </a>
+          </div>
+        </Disclosure>
+        <Disclosure summary="Assistance programs you verified">
+          <div className="space-y-3 pt-4">
+            <Callout tone="neutral">
+              Unverified programs never count toward the payment, cash to close,
+              or automatic recommendation. Turn one on only after confirming its
+              current funding, award, rate, and eligibility terms with the
+              administrator or lender.
+            </Callout>
+            {ASSISTANCE_PROGRAMS.filter(
+              (program) => program.status === "unverified",
+            ).map((program) => (
+              <Toggle
+                key={program.id}
+                checked={state.confirmedAssistanceIds.includes(program.id)}
+                onChange={(checked) =>
+                  update(
+                    "confirmedAssistanceIds",
+                    checked
+                      ? [...state.confirmedAssistanceIds, program.id]
+                      : state.confirmedAssistanceIds.filter(
+                          (id) => id !== program.id,
+                        ),
+                  )
+                }
+                label={`${program.name}: funding and terms confirmed`}
+                hint={program.administrator}
+              />
+            ))}
           </div>
         </Disclosure>
       </div>

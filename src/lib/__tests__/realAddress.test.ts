@@ -54,6 +54,7 @@ const STATE = {
   taxAppraisedValueOverride: 260_000,
   annualHouseholdIncome: 121_000,
   annualIncome: 121_000,
+  areaMedianIncomeConfirmed: true,
   householdSize: 4,
   creditScore: 740,
   monthlyDebtPayments: 550,
@@ -88,8 +89,8 @@ describe("6210 Vinewood Ln, League City", () => {
       units: inputs.property.taxingUnits,
       claimHomestead: true,
     });
-    expect(tax.monthlyTax).toBeCloseTo(205.86, 1);
-    expect(tax.annualTax).toBeCloseTo(2_470.29, 1);
+    expect(tax.monthlyTax).toBeCloseTo(204.36, 1);
+    expect(tax.annualTax).toBeCloseTo(2_452.32, 1);
   });
 
   /**
@@ -138,7 +139,7 @@ describe("6210 Vinewood Ln, League City", () => {
     );
     const m = scenario.monthly;
 
-    expect(m.propertyTax).toBeCloseTo(205.86, 1);
+    expect(m.propertyTax).toBeCloseTo(204.36, 1);
     expect(m.homeownersInsurance).toBeCloseTo(97.78, 1);
     expect(m.windstormInsurance).toBeCloseTo(107.56, 1);
     expect(m.hoa).toBeCloseTo(66.67, 1);

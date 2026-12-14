@@ -156,18 +156,23 @@ confirmed from a primary source. Beyond those:
    preset's default district is used instead.
 6. **The interest rate.** Defaults to the Freddie Mac national average, which is
    a survey number, not an offer.
-7. **Area median income.** Program eligibility for HomeReady, Home Possible and
-   the local programmes turns on it, and the published figure varies by household
-   size and by county — and this district spans two.
+7. **Which income each rule uses.** DTI and HomeReady/Home Possible use
+   qualifying income from borrowers on the note. USDA and assistance programs can
+   require total household income instead. The inputs are separate so a
+   non-borrower's pay cannot inflate the affordability result.
+8. **Property-specific eligibility.** The verified 2026 Harris/Galveston GSE AMI
+   baseline is $105,100, but HomeReady/Home Possible still require the
+   property-tract lookup. USDA uses adjusted household income after deductions
+   and its own FY2026 limits, not a flat percentage of GSE AMI.
 
 ## Data currency
 
 | Data | Vintage | Notes |
 | --- | --- | --- |
-| Harris County taxing unit rates | Adopted 2025 | `src/data/harrisTaxUnitCodes.ts`, generated from the [Harris County Truth-in-Taxation table](https://www.hctax.net/Property/JurisdictionTaxRates). |
+| Harris County taxing unit rates | Adopted 2026 | `src/data/harrisTaxUnitCodes.ts`, generated December 14, 2026 from the [Harris County Truth-in-Taxation table](https://www.hctax.net/Property/JurisdictionTaxRates). Pasadena ISD is corrected to the district's adopted $1.1654 rate because the county table omitted its M&O component. |
 | Harris County homestead exemptions | HCAD PDATA 2026 certified | The `RES` row of HCAD's own per-jurisdiction exemption table, via `src/data/generated/harrisFootprint.json`. |
-| Galveston County rates and exemptions | Adopted 2025 | `src/data/galvestonTaxUnitCodes.ts`, hand-maintained from the [Galveston CAD rates and exemptions PDF](https://galvestoncad.org/wp-content/uploads/2025/11/2025_Galveston_Tax_Rates.pdf). |
-| Clear Creek ISD rate | Adopted 2025 | $0.969 = $0.699 M&O + $0.270 I&S, held flat for 2025-26. Published identically by both counties, which is a useful cross-check. |
+| Galveston County rates and exemptions | Adopted 2026 | `src/data/galvestonTaxUnitCodes.ts`, hand-maintained from the [Galveston CAD rates and exemptions PDF](https://galvestoncad.org/wp-content/uploads/2026/11/2026-GALVESTON-COUNTY-TAX-RATES-EXEMPTIONS.pdf). |
+| Clear Creek ISD rate | Adopted 2026 | $0.969 = $0.699 M&O + $0.270 I&S, held flat again. Published identically by both counties, which is a useful cross-check. |
 | CCISD homestead exemption | $140,000 + 5% | The state exemption from Texas Proposition 13 (November 2025) stacked with the district's 5% local option, floored at $5,000 by Tax Code 11.13(n). |
 | Harris parcel footprint | HCAD PDATA 2026 certified | 50,241 accounts. |
 | Galveston parcel footprint | GCAD drop, April 2026 | 39,156 parcels, each with a centroid reprojected from EPSG:2278 so the FEMA layer can be sampled. |
@@ -184,7 +189,9 @@ confirmed from a primary source. Beyond those:
 | Conforming loan limit | 2026: $832,750 | FHFA, announced November 2025. |
 | FHA loan limit | 2026: $541,287 | HUD Mortgagee Letter 2025-23. One figure for the whole district: Harris and Galveston are both in the Houston-Pasadena-The Woodlands MSA. |
 | Windstorm premium | TWIA, mid-2026 | TWIA's average residential premium was about $2,541; Galveston County averages roughly $2,300–$2,400. |
-| Mortgage rates | August 27, 2026 | Freddie Mac PMMS. |
+| Mortgage rates | December 10, 2026 | Freddie Mac PMMS: 7.23% for 30-year and 6.51% for 15-year fixed. National averages, not personalized offers. |
+| GSE area median income | 2026: $105,100 | Harris and Galveston county baseline from Freddie Mac. Property-tract confirmation is required before a final HomeReady/Home Possible eligibility result. |
+| USDA adjusted household income limits | FY2026, July 13 | $122,800 for households of 1–4 and $162,100 for 5–8, plus $9,824 per person above eight. Kept for comparison only: no known district address is USDA-eligible. |
 
 ## How it is organized
 
@@ -334,9 +341,13 @@ security; the ingest script needs a service key, which is never used by the app.
   in Galveston County, a League City, Kemah or Clear Lake Shores buyer is limited
   to the statewide programmes — that is a real gap, not an oversight, and it is
   worth a phone call to the county.
-- Assistance program awards are modeled at their maximum. Actual awards depend on
-  funding availability at the time you apply, and some of these programs exhaust
-  their allocation mid-year.
+- Assistance is modeled only for the documented structure shown in its name.
+  Daily-priced or funding-limited programs stay out of every recommendation and
+  cash calculation until you confirm their current terms under More options.
+  Houston HAP is closed; regular Harris County DAP is at capacity, with only
+  disaster-affected intake listed. TSAHC and SETH conventional help require HFA
+  products, not plain Conventional 97. Awards still depend on administrator and
+  lender approval.
 - Nothing here accounts for the mortgage interest deduction beyond the Mortgage
   Credit Certificate, since most first-time buyers at this price point do not
   itemize.

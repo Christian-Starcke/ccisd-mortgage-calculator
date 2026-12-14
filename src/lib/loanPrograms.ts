@@ -1,5 +1,6 @@
 import type { BuyerProfile, LoanProgramId, PropertyProfile } from "./types";
 import { HOUSTON_MSA_LOAN_LIMITS_2026 } from "@/data/loanLimits";
+import { usdaModerateIncomeLimit } from "@/data/incomeLimits";
 
 export interface LoanProgram {
   id: LoanProgramId;
@@ -242,9 +243,9 @@ export const LOAN_PROGRAMS: Record<LoanProgramId, LoanProgram> = {
       "Zero down payment, and the cheapest mortgage insurance of any low-down-payment loan. Only works at an address on the USDA eligibility map.",
     minDownPaymentFraction: 0,
     defaultDownPaymentFraction: 0,
-    minCreditScore: 640,
+    minCreditScore: 0,
     requiresFirstTimeBuyer: false,
-    incomeLimitAmiFraction: 1.15,
+    incomeLimitAmiFraction: null,
     requiresVeteran: false,
     requiresRuralAddress: true,
     requiresHomebuyerEducation: false,
@@ -255,9 +256,10 @@ export const LOAN_PROGRAMS: Record<LoanProgramId, LoanProgram> = {
     notes: [
       "No down payment required, and the 1% upfront guarantee fee can be financed into the loan.",
       "The 0.35% annual fee is roughly a third of what FHA charges and well under PMI at 3% down.",
-      "Household income must be at or below 115% of the area median, counting every adult in the house.",
+      "USDA compares adjusted annual household income after eligible deductions with the local moderate-income limit. For this Houston metro in FY2026 that is $122,800 for households of 1–4 and $162,100 for 5–8; DTI separately uses repayment income from applicants on the note.",
       "The property must sit inside a USDA-eligible area, and no part of Clear Creek ISD is. The district is continuously built-up suburban Houston between Pasadena and Galveston Bay, which USDA excludes in its entirety, so this program is screened out on every address here. It is priced anyway so the comparison shows what is being given up.",
       "You may not own another adequate dwelling within commuting distance.",
+      "USDA has no single universal credit-score minimum. Scores below 640 generally require more documentation and manual credit review; lenders can set higher minimums.",
     ],
     sourceUrl:
       "https://www.rd.usda.gov/programs-services/single-family-housing-programs/single-family-housing-guaranteed-loan-program",
@@ -271,7 +273,7 @@ export const LOAN_PROGRAMS: Record<LoanProgramId, LoanProgram> = {
       "Zero down, no mortgage insurance ever, and the lowest rates on the board. Unbeatable if you have entitlement.",
     minDownPaymentFraction: 0,
     defaultDownPaymentFraction: 0,
-    minCreditScore: 580,
+    minCreditScore: 0,
     requiresFirstTimeBuyer: false,
     incomeLimitAmiFraction: null,
     requiresVeteran: true,
@@ -283,13 +285,14 @@ export const LOAN_PROGRAMS: Record<LoanProgramId, LoanProgram> = {
     upfrontFeeRate: (ctx: UpfrontFeeContext) => {
       if (ctx.buyer.vaFundingFeeExempt) return 0;
       if (ctx.downPaymentFraction >= 0.1) return 0.0125;
-      if (ctx.downPaymentFraction >= 0.05) return 0.0165;
-      return 0.0215;
+      if (ctx.downPaymentFraction >= 0.05) return 0.015;
+      return ctx.buyer.vaHasUsedLoanBefore ? 0.033 : 0.0215;
     },
     notes: [
       "No monthly mortgage insurance at any loan-to-value, which is the single biggest monthly saving available.",
       "The funding fee is waived entirely if you receive VA compensation for a service-connected disability.",
-      "No loan limit with full entitlement.",
+      "No statutory loan limit with full entitlement. Remaining entitlement can create a zero-down limit based on the county loan limit and entitlement already in use.",
+      "VA does not set a minimum credit score; each lender sets its own credit and residual-income requirements.",
       "The seller can pay all of your closing costs plus up to 4% in concessions.",
     ],
     sourceUrl:
@@ -328,8 +331,10 @@ export function checkEligibility(args: {
   program: LoanProgram;
   buyer: BuyerProfile;
   property: PropertyProfile;
-  /** Area median income for the household size, if known. */
+  /** Property-tract GSE AMI, confirmed through the relevant GSE lookup. */
   areaMedianIncome: number | null;
+  /** Adjusted annual household income after USDA-eligible deductions. */
+  usdaAdjustedAnnualIncome?: number | null;
   /** Whether the address has been confirmed USDA-eligible. */
   usdaAddressConfirmed: boolean | null;
   loanAmount: number;
@@ -339,6 +344,7 @@ export function checkEligibility(args: {
     buyer,
     property,
     areaMedianIncome,
+    usdaAdjustedAnnualIncome = null,
     usdaAddressConfirmed,
     loanAmount,
   } = args;
@@ -375,13 +381,41 @@ export function checkEligibility(args: {
       );
     } else {
       const limit = areaMedianIncome * program.incomeLimitAmiFraction;
-      const incomeToTest = buyer.annualHouseholdIncome;
+      // HomeReady and Home Possible use qualifying borrower income, not every
+      // adult's income in the home. USDA's separate household test is below.
+      const incomeToTest = buyer.annualIncome;
       if (incomeToTest > limit) {
         reasons.push(
           `Income of ${Math.round(incomeToTest).toLocaleString()} exceeds the program limit of about ${Math.round(limit).toLocaleString()}.`,
         );
       }
     }
+  }
+
+  if (program.id === "usda") {
+    const limit = usdaModerateIncomeLimit(buyer.householdSize);
+    if (limit == null) {
+      checks.push("Enter a valid household size for the USDA income screen.");
+    } else if (usdaAdjustedAnnualIncome == null) {
+      checks.push(
+        `Confirm adjusted annual household income is at or below the FY2026 limit of $${limit.toLocaleString()} for this household size. USDA allows deductions, so gross household income is not the final test.`,
+      );
+    } else if (usdaAdjustedAnnualIncome > limit) {
+      reasons.push(
+        `USDA adjusted annual household income exceeds the FY2026 limit of $${limit.toLocaleString()} for this household size.`,
+      );
+    }
+  }
+
+  if (program.id === "va") {
+    checks.push("Confirm the Certificate of Eligibility and the lender's credit and residual-income requirements.");
+    if (!buyer.vaHasFullEntitlement) {
+      checks.push("Remaining entitlement is in use; ask the lender to calculate the zero-down loan limit before relying on this payment.");
+    }
+  }
+
+  if (program.id === "usda" && buyer.creditScore < 640) {
+    checks.push("A score below 640 generally needs manual credit review and may not meet the lender's overlay.");
   }
 
   if (program.requiresRuralAddress) {

@@ -1,7 +1,7 @@
 {
   "vintage": "HCAD PDATA 2026 certified",
   "ccisdCode": "027",
-  "accountsInFootprint": 50241,
+  "accountsInFootprint": 50789,
   "codes": {
     "120": {
       "name": "WEST RANCH MGMT DIST",
@@ -12,29 +12,29 @@
     },
     "124": {
       "name": "BAYBROOK MUD 1",
-      "accounts": 122,
-      "share": 0.00243,
+      "accounts": 410,
+      "share": 0.00807,
       "homesteadFlat": 0,
       "homesteadPct": 0
     },
     "142": {
       "name": "CLEAR LAKE CITY WA",
-      "accounts": 18936,
-      "share": 0.3769,
+      "accounts": 18989,
+      "share": 0.37388,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "248": {
       "name": "HC MUD 481",
-      "accounts": 698,
-      "share": 0.01389,
+      "accounts": 701,
+      "share": 0.0138,
       "homesteadFlat": 0,
       "homesteadPct": 0
     },
     "253": {
       "name": "BRAZORIA COUNTY MUD 18",
-      "accounts": 1069,
-      "share": 0.02128,
+      "accounts": 1072,
+      "share": 0.02111,
       "homesteadFlat": 0,
       "homesteadPct": 0
     },
@@ -48,7 +48,7 @@
     "278": {
       "name": "CITY OF NASSAU BAY TIRZ 1 (073)",
       "accounts": 135,
-      "share": 0.00269,
+      "share": 0.00266,
       "homesteadFlat": 0,
       "homesteadPct": 0.01
     },
@@ -61,50 +61,50 @@
     },
     "313": {
       "name": "CLEAR BROOK CITY MUD",
-      "accounts": 3388,
-      "share": 0.06743,
+      "accounts": 3401,
+      "share": 0.06696,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "351": {
       "name": "HC WCID 161",
-      "accounts": 874,
-      "share": 0.0174,
+      "accounts": 877,
+      "share": 0.01727,
       "homesteadFlat": 0,
       "homesteadPct": 0.1
     },
     "355": {
       "name": "HC MUD 55",
-      "accounts": 4491,
-      "share": 0.08939,
+      "accounts": 4505,
+      "share": 0.0887,
       "homesteadFlat": 0,
       "homesteadPct": 0
     },
     "400": {
       "name": "HC RID 1",
-      "accounts": 682,
-      "share": 0.01357,
+      "accounts": 687,
+      "share": 0.01353,
       "homesteadFlat": 0,
       "homesteadPct": 0
     },
     "510": {
       "name": "HC MUD 373",
-      "accounts": 399,
-      "share": 0.00794,
+      "accounts": 402,
+      "share": 0.00792,
       "homesteadFlat": 0,
       "homesteadPct": 0.02
     },
     "604": {
       "name": "HC WCID 50",
-      "accounts": 1254,
-      "share": 0.02496,
+      "accounts": 1271,
+      "share": 0.02503,
       "homesteadFlat": 0,
       "homesteadPct": 0.001
     },
     "616": {
       "name": "HC WCID 156",
-      "accounts": 410,
-      "share": 0.00816,
+      "accounts": 412,
+      "share": 0.00811,
       "homesteadFlat": 0,
       "homesteadPct": 0
     },
@@ -132,13 +132,13 @@
     "021": {
       "name": "PASADENA ISD",
       "accounts": 246,
-      "share": 0.0049,
+      "share": 0.00484,
       "homesteadFlat": 140000,
       "homesteadPct": 0.1
     },
     "027": {
       "name": "CLEAR CREEK ISD",
-      "accounts": 50241,
+      "accounts": 50789,
       "share": 1,
       "homesteadFlat": 140000,
       "homesteadPct": 0.05
@@ -152,113 +152,113 @@
     },
     "040": {
       "name": "HARRIS COUNTY",
-      "accounts": 50241,
+      "accounts": 50789,
       "share": 1,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "041": {
       "name": "HARRIS CO FLOOD CNTRL",
-      "accounts": 50241,
+      "accounts": 50789,
       "share": 1,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "042": {
       "name": "PORT OF HOUSTON AUTHY",
-      "accounts": 50241,
+      "accounts": 50789,
       "share": 1,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "043": {
       "name": "HARRIS CO HOSP DIST",
-      "accounts": 50241,
+      "accounts": 50789,
       "share": 1,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "044": {
       "name": "HARRIS CO EDUC DEPT",
-      "accounts": 50241,
+      "accounts": 50789,
       "share": 1,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "047": {
       "name": "SAN JACINTO COM COL D",
-      "accounts": 3019,
-      "share": 0.06009,
+      "accounts": 3028,
+      "share": 0.05962,
       "homesteadFlat": 0,
       "homesteadPct": 0.08
     },
     "056": {
       "name": "CITY OF EL LAGO",
-      "accounts": 1164,
-      "share": 0.02317,
+      "accounts": 1168,
+      "share": 0.023,
       "homesteadFlat": 0,
       "homesteadPct": 0.08
     },
     "058": {
       "name": "CITY OF FRIENDSWOOD",
-      "accounts": 3908,
-      "share": 0.07779,
+      "accounts": 3936,
+      "share": 0.0775,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "059": {
       "name": "CITY OF PEARLAND",
-      "accounts": 1088,
-      "share": 0.02166,
+      "accounts": 1091,
+      "share": 0.02148,
       "homesteadFlat": 0,
       "homesteadPct": 0.025
     },
     "061": {
       "name": "CITY OF HOUSTON",
-      "accounts": 20157,
-      "share": 0.40121,
+      "accounts": 20213,
+      "share": 0.39798,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "067": {
       "name": "CITY OF LEAGUE CITY",
-      "accounts": 630,
-      "share": 0.01254,
+      "accounts": 633,
+      "share": 0.01246,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "073": {
       "name": "CITY OF NASSAU BAY",
-      "accounts": 1634,
-      "share": 0.03252,
+      "accounts": 1638,
+      "share": 0.03225,
       "homesteadFlat": 0,
       "homesteadPct": 0.01
     },
     "074": {
       "name": "CITY OF PASADENA",
-      "accounts": 3015,
-      "share": 0.06001,
+      "accounts": 3025,
+      "share": 0.05956,
       "homesteadFlat": 0,
       "homesteadPct": 0.15
     },
     "076": {
       "name": "CITY OF SEABROOK",
-      "accounts": 5667,
-      "share": 0.1128,
+      "accounts": 5758,
+      "share": 0.11337,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
     "082": {
       "name": "TAYLOR LAKE VILLAGE",
-      "accounts": 1557,
-      "share": 0.03099,
+      "accounts": 1571,
+      "share": 0.03093,
       "homesteadFlat": 0,
       "homesteadPct": 0
     },
     "084": {
       "name": "CITY OF WEBSTER",
-      "accounts": 2972,
-      "share": 0.05915,
+      "accounts": 2988,
+      "share": 0.05883,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },
@@ -271,8 +271,8 @@
     },
     "A43": {
       "name": "TIRZ 1 CITY OF FRIENDSWOOD (058)",
-      "accounts": 6,
-      "share": 0.00012,
+      "accounts": 23,
+      "share": 0.00045,
       "homesteadFlat": 0,
       "homesteadPct": 0.2
     },

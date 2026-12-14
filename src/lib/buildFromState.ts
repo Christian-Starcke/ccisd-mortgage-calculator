@@ -106,9 +106,9 @@ export function buildCalculatorInputs(
 
   return {
     buyer: {
-      // DTI and AMI both use household income; annualIncome stays on state for
-      // persistence but is kept in sync from the single household field.
-      annualIncome: state.annualHouseholdIncome,
+      // DTI uses qualifying borrower income. Household income remains separate
+      // for USDA and assistance-program limits that actually count it.
+      annualIncome: state.annualIncome,
       annualHouseholdIncome: state.annualHouseholdIncome,
       householdSize: state.householdSize,
       creditScore: state.creditScore,
@@ -117,6 +117,8 @@ export function buildCalculatorInputs(
       firstTimeBuyer: state.firstTimeBuyer,
       isVeteran: state.isVeteran,
       vaFundingFeeExempt: state.vaFundingFeeExempt,
+      vaHasUsedLoanBefore: state.vaHasUsedLoanBefore,
+      vaHasFullEntitlement: state.vaHasFullEntitlement,
       texasHeroProfession: state.texasHeroProfession,
     },
     property: {
@@ -173,6 +175,7 @@ export function buildCalculatorInputs(
     },
     assistance: {
       selectedProgramIds: state.selectedAssistanceIds,
+      confirmedProgramIds: state.confirmedAssistanceIds,
       sellerConcessions: state.sellerConcessions,
       lenderCredit: state.lenderCredit,
       giftFunds: state.giftFunds,
@@ -191,7 +194,9 @@ export function buildScenarioOptions(
     closingDate: new Date(`${state.closingDateIso}T12:00:00`),
     horizonYears: state.horizonYears,
     assistancePrograms: ASSISTANCE_PROGRAMS,
-    areaMedianIncome: state.areaMedianIncome,
+    areaMedianIncome: state.areaMedianIncomeConfirmed
+      ? state.areaMedianIncome
+      : null,
     marginalTaxRate: state.marginalTaxRate,
   };
 }

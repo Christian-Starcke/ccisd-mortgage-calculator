@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GALVESTON_TAX_UNIT_CODES } from "@/data/galvestonTaxUnitCodes";
 import { HARRIS_TAX_UNIT_CODES } from "@/data/harrisTaxUnitCodes";
 import { DEFAULT_STATE } from "@/lib/defaults";
 import { buildCalculatorInputs, buildScenarioOptions } from "@/lib/buildFromState";
 import { buildScenario } from "@/lib/scenario";
 import { parseAddressQuery } from "@/lib/lookups/addressParse";
-import { buildHarrisWhere } from "@/lib/lookups/hcad";
+import { buildHarrisWhere, searchHarrisParcels } from "@/lib/lookups/hcad";
 import {
   inferLocationId,
   resolveUnitsFromCodes,
@@ -93,8 +93,8 @@ describe("buildHarrisWhere", () => {
       parseAddressQuery("18100 Upper Bay Rd, Nassau Bay TX 77058"),
     );
     expect(where).toContain("site_str_num=18100");
-    expect(where).toContain("UPPER(site_str_name) LIKE '%UPPER%'");
-    expect(where).toContain("UPPER(site_str_name) LIKE '%BAY%'");
+    expect(where).toContain("UPPER(site_str_name) LIKE '%UPPER BAY%'");
+    expect(where).toContain("UPPER(site_str_name) LIKE '%UPPERBAY%'");
     // HCAD's site_city is the postal city, so it is never a search term.
     expect(where).not.toMatch(/site_city/);
   });
@@ -103,6 +103,32 @@ describe("buildHarrisWhere", () => {
     const where = buildHarrisWhere(parseAddressQuery("100 O'CONNOR ST"));
     expect(where).toContain("OCONNOR");
     expect(where).not.toContain("O'CONNOR");
+  });
+});
+
+describe("searchHarrisParcels", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reports a container-level ArcGIS error instead of no matches", async () => {
+    // HCAD's outage shape: HTTP 200, no `error` object, no features.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status: "error",
+            messages: ["Could not access any server machines."],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const parsed = parseAddressQuery("18100 Upper Bay Rd, Nassau Bay TX 77058");
+    const result = await searchHarrisParcels(parsed);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("server machines");
   });
 });
 

@@ -518,7 +518,10 @@ function derive(state: CalculatorState) {
           program: programScenario.program,
           buyer: programInputs.buyer,
           property: programInputs.property,
-          areaMedianIncome: state.areaMedianIncome,
+          areaMedianIncome: state.areaMedianIncomeConfirmed
+            ? state.areaMedianIncome
+            : null,
+          usdaAdjustedAnnualIncome: state.usdaAdjustedAnnualIncome,
           usdaAddressConfirmed: state.usdaAddressConfirmed,
           loanAmount: programScenario.baseLoanAmount,
         }),

@@ -93,17 +93,26 @@ export function Essentials({
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
+              label="Qualifying borrower income"
+              htmlFor="borrower-income"
+              hint="Gross annual income the lender can use for repayment and debt-to-income. Do not include adults who are not on the loan."
+            >
+              <CurrencyInput
+                id="borrower-income"
+                value={state.annualIncome}
+                onChange={(value) => update("annualIncome", value)}
+                max={2_000_000}
+              />
+            </Field>
+            <Field
               label="Total household income"
               htmlFor="household-income"
-              hint="Everyone in the home, including adults not on the loan. Used for debt-to-income and assistance screening."
+              hint="Everyone in the home, including adults not on the loan. Used only for USDA and assistance-program limits."
             >
               <CurrencyInput
                 id="household-income"
                 value={state.annualHouseholdIncome}
-                onChange={(value) => {
-                  update("annualHouseholdIncome", value);
-                  update("annualIncome", value);
-                }}
+                onChange={(value) => update("annualHouseholdIncome", value)}
                 max={2_000_000}
               />
             </Field>
@@ -159,12 +168,24 @@ export function Essentials({
               hint="Zero down, no mortgage insurance ever."
             />
             {state.isVeteran && (
-              <div className="pl-7">
+              <div className="space-y-3 pl-7">
                 <Toggle
                   checked={state.vaFundingFeeExempt}
                   onChange={(checked) => update("vaFundingFeeExempt", checked)}
-                  label="Receiving VA disability compensation"
-                  hint="Waives the VA funding fee entirely."
+                  label="Exempt from the VA funding fee"
+                  hint="Usually because you receive VA disability compensation, are eligible due to a Purple Heart, or qualify as a surviving spouse. Confirm on your Certificate of Eligibility."
+                />
+                <Toggle
+                  checked={state.vaHasUsedLoanBefore}
+                  onChange={(checked) => update("vaHasUsedLoanBefore", checked)}
+                  label="I have used a VA-backed home loan before"
+                  hint="Subsequent use raises the funding fee to 3.3% when putting less than 5% down."
+                />
+                <Toggle
+                  checked={state.vaHasFullEntitlement}
+                  onChange={(checked) => update("vaHasFullEntitlement", checked)}
+                  label="I have full VA entitlement"
+                  hint="Turn this off if an existing VA loan or prior claim leaves only remaining entitlement; your lender must calculate the zero-down limit."
                 />
               </div>
             )}
