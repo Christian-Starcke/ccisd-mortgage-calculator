@@ -101,8 +101,8 @@ export function texasOwnersTitlePremium(coverage: number): number {
  * Texas tax bills are issued in October and are delinquent after January 31.
  * A lender needs the escrow account to hold a full year's tax by the time that
  * bill comes due, so the number of months collected at closing depends on how
- * far the closing date sits from the disbursement date. Closing in the summer
- * means a large tax deposit; closing right after taxes are paid in February
+ * far the closing date sits from the year's end. Closing late in the year
+ * means a large deposit; closing right after tax season settles in February
  * means a small one. This is the single most volatile line on a Texas closing
  * disclosure and the one that surprises buyers most.
  */
@@ -372,7 +372,7 @@ export function calculateClosingCosts(
     amount: roundCents((annualPropertyTax / 12) * taxMonths),
     category: "escrow",
     negotiable: false,
-    note: "Texas bills taxes in October and they are delinquent after January 31, so the deposit is largest for spring and summer closings.",
+    note: "Texas bills taxes in October and they are delinquent after January 31, so the later in the year you close, the larger this deposit — a November or December closing can need almost a full year of taxes in cash. This estimate assumes no seller credit for their share of the bill.",
   });
 
   const prepaidsAndEscrowTotal = roundCents(
